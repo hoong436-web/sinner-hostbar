@@ -1,0 +1,33 @@
+begin;
+create table if not exists public.sinner_catalog(id uuid primary key default gen_random_uuid(), kind text not null check(kind in ('mission','penalty','item','notice','game')), title text not null, body text not null default '', amount integer not null default 10 check(amount>=0), minutes integer check(minutes>0), created_at timestamptz default now());
+create table if not exists public.sinner_tasks(id uuid primary key default gen_random_uuid(), member_id uuid not null references public.members(id), title text not null, reward integer not null default 10 check(reward>=0), status text not null default 'assigned' check(status in ('assigned','submitted','approved','rejected','refused')), proof text, photo text, created_at timestamptz default now());
+create table if not exists public.sinner_ledger(id uuid primary key default gen_random_uuid(), member_id uuid not null references public.members(id), task_id uuid unique references public.sinner_tasks(id), delta integer not null, created_at timestamptz default now());
+alter table public.sinner_catalog enable row level security;
+alter table public.sinner_tasks enable row level security;
+alter table public.sinner_ledger enable row level security;
+create policy catalog_read on public.sinner_catalog for select to authenticated using(public.is_member());
+create policy catalog_admin on public.sinner_catalog for all to authenticated using(public.is_admin()) with check(public.is_admin());
+create policy task_read on public.sinner_tasks for select to authenticated using(public.is_admin() or (public.is_member() and member_id=auth.uid()));
+create policy task_assign on public.sinner_tasks for insert to authenticated with check(public.is_admin() and status='assigned');
+create policy ledger_read on public.sinner_ledger for select to authenticated using(public.is_admin() or (public.is_member() and member_id=auth.uid()));
+grant select,insert,update,delete on public.sinner_catalog to authenticated;
+grant select,insert on public.sinner_tasks to authenticated;
+grant select on public.sinner_ledger to authenticated;
+create or replace function public.sinner_submit(t uuid, content text, image_path text, refuse boolean default false) returns void language plpgsql security definer set search_path=public as $$ begin
+if not public.is_member() then raise exception 'Not approved'; end if;
+if not refuse and coalesce(trim(content),'')='' and coalesce(image_path,'')='' then raise exception 'Proof required'; end if;
+if image_path is not null and image_path not like auth.uid()::text||'/%' then raise exception 'Invalid image'; end if;
+update sinner_tasks set status=case when refuse then 'refused' else 'submitted' end, proof=content,photo=image_path where id=t and member_id=auth.uid() and status in ('assigned','rejected');
+if not found then raise exception 'Invalid task'; end if; end $$;
+create or replace function public.sinner_review(t uuid, accept boolean) returns void language plpgsql security definer set search_path=public as $$ declare x sinner_tasks%rowtype; begin
+if not public.is_admin() then raise exception 'Admin required'; end if;
+select * into x from sinner_tasks where id=t for update;
+if not found or x.status<>'submitted' then raise exception 'Not pending'; end if;
+if accept then insert into sinner_ledger(member_id,task_id,delta) values(x.member_id,x.id,x.reward); update members set points=points+x.reward where id=x.member_id; end if;
+update sinner_tasks set status=case when accept then 'approved' else 'rejected' end where id=t; end $$;
+revoke all on function public.sinner_submit(uuid,text,text,boolean), public.sinner_review(uuid,boolean) from public;
+grant execute on function public.sinner_submit(uuid,text,text,boolean), public.sinner_review(uuid,boolean) to authenticated;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('sinner-proof','sinner-proof',false,10485760,array['image/png','image/jpeg','image/webp']) on conflict do nothing;
+create policy proof_insert on storage.objects for insert to authenticated with check(bucket_id='sinner-proof' and public.is_member() and (storage.foldername(name))[1]=auth.uid()::text);
+create policy proof_read on storage.objects for select to authenticated using(bucket_id='sinner-proof' and (public.is_admin() or (public.is_member() and (storage.foldername(name))[1]=auth.uid()::text)));
+commit;
