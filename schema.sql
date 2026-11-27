@@ -1,0 +1,23 @@
+create table if not exists public.members(id uuid primary key references auth.users on delete cascade, nickname text not null check(length(nickname) between 1 and 30), approved boolean not null default false, admin boolean not null default false, points integer not null default 0 check(points>=0));
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from members where id=auth.uid() and admin and approved) $$;
+create or replace function public.is_member() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from members where id=auth.uid() and approved) $$;
+create or replace function public.new_member() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into members(id,nickname) values(new.id,left(coalesce(nullif(new.raw_user_meta_data->>'nickname',''),'GUEST'),30)); return new; end $$;
+drop trigger if exists sinner_new_member on auth.users;
+create trigger sinner_new_member after insert on auth.users for each row execute function public.new_member();
+alter table members enable row level security;
+create policy member_read on members for select to authenticated using(id=auth.uid() or public.is_admin());
+create policy member_admin_update on members for update to authenticated using(public.is_admin()) with check(public.is_admin());
+create table public.settings(key text primary key,value text not null);
+alter table settings enable row level security;
+create policy settings_read on settings for select to authenticated using(public.is_member());
+create policy settings_admin on settings for all to authenticated using(public.is_admin()) with check(public.is_admin());
+insert into storage.buckets(id,name,public,file_size_limit) values('sinner-media','sinner-media',true,10485760) on conflict do nothing;
+create policy media_admin_insert on storage.objects for insert to authenticated with check(bucket_id='sinner-media' and public.is_admin());
+create policy media_admin_delete on storage.objects for delete to authenticated using(bucket_id='sinner-media' and public.is_admin());
+create table public.chat_messages(id bigint generated always as identity primary key, sender uuid not null references members(id), body text not null check(length(body) between 1 and 100), created_at timestamptz default now());
+alter table chat_messages enable row level security;
+create policy chat_read on chat_messages for select to authenticated using(public.is_member());
+create policy chat_send on chat_messages for insert to authenticated with check(public.is_member() and sender=auth.uid());
+alter publication supabase_realtime add table public.chat_messages,public.settings;
+-- 가입 후 SQL Editor에서 실제 관리자 이메일로 바꾸어 실행:
+-- update public.members set admin=true,approved=true where id=(select id from auth.users where email='YOUR_EMAIL');
