@@ -150,8 +150,18 @@ body:not(.lobby) #game{inset:48px 0 auto!important;height:calc(100dvh - 48px - v
 }
 
 </style>
-</html>
+
 <style>
 #gameCountdown,#gameTopNotice{position:fixed;z-index:19;left:50%;transform:translateX(-50%);background:#39263eeF;color:#ffe4ad;border:1px solid #c69bb9;border-radius:8px;padding:6px 12px;text-align:center;pointer-events:none;font-size:12px;max-width:65vw;overflow-wrap:anywhere}#gameCountdown{top:10px;font-variant-numeric:tabular-nums}#gameCountdown.urgent{color:#ff9b9b}#gameTopNotice{top:44px;font-size:11px}#gameCountdown[hidden],#gameTopNotice[hidden]{display:none!important}
 @media(max-width:700px){#gameCountdown{top:6px;font-size:11px;padding:5px 8px}#gameTopNotice{top:34px;max-width:72vw}#royal.drawScene:not(.admin){width:min(85vw,340px)!important;height:auto!important;min-height:0!important;max-height:75dvh!important;padding:12px!important;margin:auto!important;overflow:auto!important}#royal.drawScene .royalHead{font-size:14px;margin-bottom:8px}#royal.drawScene #royalBody h2{font-size:16px;margin:8px 0}#royal.drawScene .drawCards{gap:4px}#royal.drawScene .drawCards button{width:38px;height:48px;min-height:38px;padding:3px;margin:1px;font-size:19px!important}#royal.drawScene .ticket{padding:8px;margin:6px auto}#royal.drawScene .ticket h1{font-size:26px;margin:6px}#royal.drawScene .ticket h3{font-size:14px;margin:5px}}
 </style><div id="gameCountdown" hidden></div><div id="gameTopNotice" hidden></div>
+
+<style id="mobile-countdown-overlap-fix">
+@media (max-width:800px), (pointer:coarse) and (max-width:1100px){
+body.inKing #gameCountdown{top:48px!important;left:8px!important;right:8px!important;transform:none!important;width:auto!important;max-width:none!important;height:26px;line-height:16px;padding:4px 8px!important;white-space:nowrap;box-sizing:border-box}
+body.inKing #gameTopNotice{top:78px!important;left:8px!important;right:8px!important;transform:none!important;width:auto!important;max-width:none!important;height:34px;line-height:13px;padding:3px 8px!important;overflow:hidden;box-sizing:border-box}
+body.inKing #game{top:116px!important;height:calc(100dvh - 116px - var(--chat-h) - var(--nav-h) - var(--control-h) - 32px)!important}
+body.inKing #roomPanel{top:116px!important}
+}
+</style>
+</html>
