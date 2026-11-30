@@ -136,3 +136,17 @@ nav .club-main-nav i{font-size:22px;line-height:1}nav .club-main-nav{background:
 #sinnerClub[data-view="map"] .cl-shell>.cl-head{grid-row:1}#sinnerClub[data-view="map"] .cl-shell>#clubBalances{grid-row:2}#sinnerClub[data-view="map"] .cl-shell>#clubNotice{grid-row:3}#sinnerClub[data-view="map"] .cl-shell>#clubMapPage{grid-row:4}
 #sinnerClub #clubArcadePage .cl-skillboard:empty{display:none!important}
 #sinnerClub #clubArcadePage .cl-arcade-stage:empty{display:none!important}
+
+/* Shared crisp chat speech: identical CSS-sized text and shape in all maps. */
+#speechUI,.onlineSpeech,#sinnerClub .cl-world-speech{
+ box-sizing:border-box;pointer-events:none;width:max-content;max-width:min(210px,65vw);padding:6px 10px!important;
+ background:#fff9f4;color:#49364e;border:1px solid #c9a8ca;border-radius:10px;box-shadow:0 2px 5px #28182d35;
+ font:500 12px/1.4 system-ui,sans-serif!important;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;
+ transform:translate(-50%,-100%);image-rendering:auto!important;text-shadow:none!important;
+}
+#speechUI:after,.onlineSpeech:after,#sinnerClub .cl-world-speech:after{
+ content:'';position:absolute;left:var(--tail,50%);bottom:-5px;width:8px;height:8px;background:#fff9f4;
+ border-right:1px solid #c9a8ca;border-bottom:1px solid #c9a8ca;transform:translateX(-50%) rotate(45deg);
+}
+#sinnerClub .cl-speech-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3;image-rendering:auto!important}
+#sinnerClub .cl-world-speech{position:absolute;max-width:min(210px,calc(100% - 10px));}
