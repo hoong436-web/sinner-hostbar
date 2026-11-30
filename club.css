@@ -164,3 +164,7 @@ nav .club-main-nav i{font-size:22px;line-height:1}nav .club-main-nav{background:
 #sinnerClub .mgx-events div{font-size:12px}
 #sinnerClub .mgx-error{color:#9b304f;background:#fff1e6;border-radius:8px;padding:8px}
 @media(max-width:600px){#sinnerClub .mgx-buttons button{flex:1 1 115px}#sinnerClub .mgx-room{flex-wrap:wrap}#sinnerClub .mg-root{padding:12px;gap:8px}}
+
+/* Hwatu visual patch: preserve all other text colors. */
+#sinnerClub .mg-capture small{color:#000!important}
+#sinnerClub .mg-row .mg-card img{image-rendering:pixelated}
