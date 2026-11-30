@@ -66,3 +66,73 @@ nav .club-main-nav i{font-size:22px;line-height:1}nav .club-main-nav{background:
 @media(max-width:750px),(pointer:coarse){body:not(.lobby) nav:has(.club-main-nav){gap:4px!important}body:not(.lobby) nav:has(.club-main-nav) button{padding:3px!important;font-size:10px!important;min-width:0!important;white-space:nowrap}}
 
 #sinnerClub .cl-master-board{grid-template-columns:repeat(4,minmax(0,1fr));max-width:420px}#sinnerClub .cl-gameclock{font-weight:800;text-align:center;color:inherit}#sinnerClub #clubExchangePreview{line-height:1.6;overflow-wrap:anywhere}#sinnerClub .cl-exchange input{width:100px;max-width:40%}
+/* UI9: dedicated layout tracks; no floating controls competing for the same coordinates. */
+#sinnerClub[data-view="map"] .cl-shell{display:grid!important;grid-template-rows:auto auto auto minmax(0,1fr);gap:8px;padding:12px 14px max(12px,env(safe-area-inset-bottom));height:100%;overflow:hidden}
+#sinnerClub[data-view="map"] .cl-head{position:relative!important;inset:auto!important;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:auto;min-width:0}
+#sinnerClub[data-view="map"] .cl-head>div:first-child{padding:5px 0;background:none;border:0;min-width:0}
+#sinnerClub[data-view="map"] .cl-head h2{font-size:clamp(15px,2vw,22px);line-height:1.3;overflow-wrap:anywhere}
+#sinnerClub[data-view="map"] #clubHeadActions{max-width:none;flex-shrink:0}
+#sinnerClub[data-view="map"] #clubBalances,#sinnerClub[data-view="map"] #clubNotice{position:relative!important;inset:auto!important;max-width:none;width:100%;padding:6px 10px;box-shadow:none}
+#sinnerClub[data-view="map"] #clubMapPage{position:relative!important;inset:auto!important;display:grid!important;grid-template-columns:clamp(174px,19vw,258px) minmax(0,1fr) clamp(142px,15vw,196px);grid-template-rows:minmax(0,1fr);gap:12px;min-height:0;min-width:0;overflow:hidden}
+#sinnerClub[data-view="map"] #clubLeftDock,#sinnerClub[data-view="map"] #clubRightDock,#sinnerClub[data-view="map"] #clubMapCenter{min-height:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+#sinnerClub[data-view="map"] #clubLeftDock{grid-column:1;grid-row:1}
+#sinnerClub[data-view="map"] #clubMapCenter{grid-column:2;grid-row:1}
+#sinnerClub[data-view="map"] #clubRightDock{grid-column:3;grid-row:1;overflow-y:auto;scrollbar-width:thin;padding:2px 2px 6px}
+#sinnerClub[data-view="map"] .cl-mapwrap{position:relative!important;inset:auto!important;flex:1;min-height:0;min-width:0;border:1px solid #96748a;border-radius:10px}
+#sinnerClub[data-view="map"] #clubMapHint{top:8px;left:8px;font-size:10px;max-width:calc(100% - 16px)}
+#sinnerClub[data-view="map"] #clubRoster{position:relative!important;inset:auto!important;max-width:100%;width:100%;min-height:35px;flex-shrink:0;max-height:66px;padding:4px 8px}
+#sinnerClub[data-view="map"] #clubChatWrap{position:relative!important;inset:auto!important;width:100%!important;flex:1;min-height:0;height:auto;max-height:none;display:flex;flex-direction:column;padding:8px;margin:0;overflow:hidden}
+#sinnerClub[data-view="map"] #clubChatWrap:has(#clubChatBody[hidden]){flex:0 0 auto;height:auto;min-height:0;inset:auto!important}
+#sinnerClub[data-view="map"] #clubChatBody{flex:1;min-height:0}#sinnerClub[data-view="map"] #clubChat{flex:1;min-height:0;overflow:auto;overflow-wrap:anywhere}
+#sinnerClub[data-view="map"] #clubChatForm{min-width:0}#sinnerClub[data-view="map"] #clubMsg{min-width:0;flex:1}#sinnerClub[data-view="map"] #clubChatForm button{padding:6px 8px}
+#sinnerClub[data-view="map"] .cl-controls{position:relative!important;inset:auto!important;align-self:center;flex:0 0 auto;display:grid!important;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px);gap:5px;padding:2px;touch-action:none}
+#sinnerClub .cl-controls button{width:42px!important;height:42px!important;min-height:0!important;background:#55546d;color:#e9c9dd;padding:0!important}
+#sinnerClub .cl-controls button:nth-child(1){grid-area:1/2}#sinnerClub .cl-controls button:nth-child(2){grid-area:2/1}#sinnerClub .cl-controls button:nth-child(3){grid-area:3/2}#sinnerClub .cl-controls button:nth-child(4){grid-area:2/3}
+#sinnerClub[data-view="map"] #clubQuickNav{display:flex;flex-direction:column;gap:7px;padding:0 2px 4px}
+#sinnerClub[data-view="map"] #clubQuickNav button{width:100%!important;background:#fff0dc;min-height:34px;font-size:13px;box-shadow:0 3px #966c86}
+#sinnerClub[data-view="map"] #clubQuickNav button.cl-active{background:#d5b4e7;color:#4e354e;opacity:1}
+#sinnerClub[data-view="map"] #clubNoticeNav{background:#f8dfeb!important}
+#sinnerClub[data-view="map"] #clubDrinkDock{display:flex;flex-direction:column;gap:9px;padding:8px 7px;background:#38293d;border:1px solid #9c7794;border-radius:10px;color:#fff3e2;min-width:0}
+#sinnerClub[data-view="map"] #clubDrinkStatus,#sinnerClub[data-view="map"] #clubDrinkActions,#sinnerClub[data-view="map"] #clubMapActions{position:relative!important;inset:auto!important;max-width:100%!important;width:100%;margin:0;min-height:0;min-width:0;overflow-wrap:anywhere}
+#sinnerClub[data-view="map"] #clubDrinkStatus{padding:0;background:none;line-height:1.4}
+#sinnerClub[data-view="map"] #clubDrinkActions:empty{display:none}#sinnerClub[data-view="map"] #clubDrinkActions,#sinnerClub[data-view="map"] #clubMapActions{display:flex;flex-wrap:wrap;gap:6px}
+#sinnerClub[data-view="map"] #clubDrinkActions button,#sinnerClub[data-view="map"] #clubMapActions button{flex:1 1 auto;padding:6px;font-size:12px;min-height:32px}
+#sinnerClub[data-view="map"] #clubGaugeBar{width:100%;min-width:0}#sinnerClub[data-view="map"] .cl-tipsy{gap:4px}
+#sinnerClub[data-view="map"] #clubPanel{max-width:calc(100% - 28px);bottom:16px;z-index:24}
+/* All game pages: consistent margins, title wrapping, non-clipping content. */
+#sinnerClub:not([data-view="map"]) .cl-shell{padding:clamp(14px,3vw,28px);gap:12px;min-width:0}
+#sinnerClub:not([data-view="map"]) .cl-head{position:relative!important;top:auto!important;align-items:center;flex-wrap:wrap;gap:10px;padding:9px 12px;border-radius:9px;min-width:0}
+#sinnerClub:not([data-view="map"]) .cl-head>div:first-child{min-width:0;flex:1 1 160px}#sinnerClub:not([data-view="map"]) .cl-head h2{line-height:1.35;overflow-wrap:anywhere;word-break:keep-all;margin:4px 0}
+#sinnerClub:not([data-view="map"]) #clubHeadActions{flex:0 1 auto;max-width:100%;gap:7px}
+#sinnerClub[data-view="arcade"] #clubArcadePage{width:min(100%,620px);max-width:100%;padding:clamp(16px,3vw,28px);margin:8px auto 18px;overflow:visible;min-width:0;line-height:1.5}
+#sinnerClub #clubArcadePage h2,#sinnerClub #clubArcadePage p{max-width:100%;overflow-wrap:anywhere;word-break:keep-all;line-height:1.5;margin:6px 0 12px}
+#sinnerClub #clubArcadePage .cl-arcade-stage{min-width:0;max-width:100%;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;gap:8px}
+#sinnerClub #clubArcadePage .cl-skillboard{width:100%;min-width:0;max-width:420px;box-sizing:border-box;gap:6px}
+#sinnerClub #clubArcadePage .cl-skillboard button{width:100%!important;min-width:0;padding:3px!important}
+#sinnerClub[data-view="arcade"][data-arcade="hwatu"] .cl-shell{padding:clamp(14px,3vw,28px);gap:12px;align-items:center}
+#sinnerClub[data-view="arcade"][data-arcade="hwatu"] :is(.cl-head,#clubBalances,#clubNotice,#clubArcadePage){width:min(560px,100%);max-width:100%;flex-shrink:0;box-sizing:border-box}
+#sinnerClub[data-view="arcade"][data-arcade="hwatu"] #clubMapPage{position:fixed;inset:0;display:block!important;opacity:.38}
+#sinnerClub[data-view="arcade"][data-arcade="hwatu"] #clubMapPage>#clubMapCenter{display:block!important;position:absolute;inset:0}#sinnerClub[data-view="arcade"][data-arcade="hwatu"] #clubMapCenter #clubRoster{display:none!important}
+#sinnerClub[data-view="arcade"][data-arcade="hwatu"] #clubArcadePage{background:#f8e5ebf5}
+@media(max-width:760px),(pointer:coarse){
+#sinnerClub[data-view="map"] .cl-shell{padding:8px 8px max(8px,env(safe-area-inset-bottom));gap:5px}
+#sinnerClub[data-view="map"] .cl-head h2{font-size:14px}#sinnerClub[data-view="map"] #clubHeadActions button{padding:5px 8px;min-height:31px}
+#sinnerClub[data-view="map"] #clubMapPage{grid-template-columns:minmax(0,1fr) 118px;grid-template-rows:minmax(120px,1fr) auto auto;gap:7px;overflow-y:auto}
+#sinnerClub[data-view="map"] #clubMapCenter{grid-area:1/1/2/3;gap:4px}
+#sinnerClub[data-view="map"] #clubRoster{max-height:42px;padding:2px 5px}#sinnerClub[data-view="map"] #clubRoster canvas{width:24px;height:24px}
+#sinnerClub[data-view="map"] #clubLeftDock{grid-area:2/1/3/2;display:contents}
+#sinnerClub[data-view="map"] .cl-controls{grid-area:2/2/3/3;grid-template-columns:repeat(3,35px);grid-template-rows:repeat(3,35px);gap:3px;align-self:center;justify-self:center}
+#sinnerClub .cl-controls button{width:35px!important;height:35px!important;font-size:16px}
+#sinnerClub[data-view="map"] #clubChatWrap{grid-area:3/1/4/3;max-height:25dvh;min-height:0;min-width:0;height:auto;flex:none;padding:5px}
+#sinnerClub[data-view="map"] #clubChatBody{max-height:20dvh}#sinnerClub[data-view="map"] #clubChat{min-height:40px}#sinnerClub[data-view="map"] #clubChatWrap:has(#clubChatBody[hidden]){height:auto}
+#sinnerClub[data-view="map"] #clubRightDock{grid-area:2/1/3/2;gap:5px;overflow:visible;padding:0;min-width:0}
+#sinnerClub[data-view="map"] #clubQuickNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:0}
+#sinnerClub[data-view="map"] #clubQuickNav button{font-size:10px;min-height:30px;padding:3px 1px;white-space:nowrap}
+#sinnerClub[data-view="map"] #clubDrinkDock{padding:5px;gap:4px}#sinnerClub[data-view="map"] #clubDrinkStatus{font-size:10px}#sinnerClub[data-view="map"] .cl-tipsy{font-size:10px;margin:2px 0}#sinnerClub[data-view="map"] #clubGaugeBar{height:7px}
+#sinnerClub[data-view="map"] #clubDrinkActions button,#sinnerClub[data-view="map"] #clubMapActions button{font-size:10px;min-height:27px;padding:4px}
+#sinnerClub[data-view="map"] #clubPanel{bottom:6px;width:calc(100% - 14px);max-height:70dvh}
+#sinnerClub:not([data-view="map"]) .cl-shell{padding:12px;gap:9px}#sinnerClub:not([data-view="map"]) .cl-head{padding:8px;gap:7px}#sinnerClub:not([data-view="map"]) .cl-head h2{font-size:17px}
+}
+#sinnerClub[data-view="map"] .cl-shell>.cl-head{grid-row:1}#sinnerClub[data-view="map"] .cl-shell>#clubBalances{grid-row:2}#sinnerClub[data-view="map"] .cl-shell>#clubNotice{grid-row:3}#sinnerClub[data-view="map"] .cl-shell>#clubMapPage{grid-row:4}
+#sinnerClub #clubArcadePage .cl-skillboard:empty{display:none!important}
+#sinnerClub #clubArcadePage .cl-arcade-stage:empty{display:none!important}
