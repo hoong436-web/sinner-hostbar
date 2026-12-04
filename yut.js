@@ -23,21 +23,27 @@ const nodeXY={
 };
 const outerPath=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,0];
 let dlg=null,active=false,screen='map',chatKey='lobby',chatRows=[],lastChatStamp='',seenChat=new Set(),bubbles=new Map();
-let pos={x:600,y:760,dir:0},target=null,keys=new Set(),peers=new Map(),camera={x:0,y:0,scale:1},worldCanvas=null,mapFrame=0,lastFrame=0,presenceTimer=null,chatTimer=null,roomTimer=null,frameTimer=null,motionLink=null;
+let pos={x:600,y:835,dir:0},target=null,keys=new Set(),peers=new Map(),camera={x:0,y:0,scale:1,offsetX:0,offsetY:0},worldCanvas=null,mapFrame=0,lastFrame=0,presenceTimer=null,chatTimer=null,roomTimer=null,frameTimer=null,motionLink=null;
 let currentRoom=null,spectator=false,roomList=[],points=0,snackCounts={},selectedPiece=null,selectedBranch='outer',lastRoomStamp='',lastRollKey='',rollingUntil=0,danceUntil=0,emote='';
-let toastTimer=null,miniMapOpen=false,serial=0;
+let toastTimer=null,miniMapOpen=false,serial=0,snackServiceReady=false,seatLobbySpot=null;
 const npcs=[
- {id:'yeot',x:235,y:270,name:'엿장수',role:'간식 상인',hair:3,skin:1,kind:'snack'},
- {id:'sikhye',x:970,y:270,name:'식혜 아낙',role:'음료 상인',hair:10,skin:0,kind:'snack'},
- {id:'board',x:600,y:470,name:'윷놀이 접수처',role:'대전 마당',hair:7,skin:2,kind:'board'},
- {id:'guide',x:600,y:785,name:'장터 안내',role:'안내',hair:2,skin:1,kind:'guide'}
+ {id:'yeot',x:190,y:355,name:'엿장수',role:'간식 상인',hair:3,skin:1,kind:'snack'},
+ {id:'sikhye',x:1010,y:355,name:'식혜 아낙',role:'음료 상인',hair:10,skin:0,kind:'snack'},
+ {id:'board',x:600,y:350,name:'윷놀이 접수처',role:'대전 마당',hair:7,skin:2,kind:'board'},
+ {id:'guide',x:600,y:850,name:'장터 안내',role:'안내',hair:2,skin:1,kind:'guide'}
 ];
 const guests=[
- {name:'복실 · 손님',x:390,y:690,hair:4,skin:2,phase:0},
- {name:'달래 · 손님',x:830,y:690,hair:8,skin:0,phase:2.1},
- {name:'칠복 · 손님',x:430,y:330,hair:5,skin:3,phase:4.2}
+ {name:'복실 · 손님',x:470,y:805,hair:4,skin:2,phase:0},
+ {name:'달래 · 손님',x:735,y:805,hair:8,skin:0,phase:2.1},
+ {name:'칠복 · 손님',x:600,y:340,hair:5,skin:3,phase:4.2}
 ];
-function rpc(name,args){const a=API();if(!a?.rpc)throw new Error('온라인 서버 연결을 확인해 주세요.');return a.rpc(name,args)}
+const seatSpots=[
+ {id:'two',name:'2인 사랑방',x:300,y:525,capacity:2,mode:'solo',desc:'둘이 마주 앉아 즐기는 윷놀이'},
+ {id:'three',name:'3인 모임상',x:900,y:525,capacity:3,mode:'solo',desc:'세 명이 함께하는 윷놀이'},
+ {id:'four',name:'4인 윷판',x:300,y:755,capacity:4,mode:'solo',desc:'네 명이 둘러앉는 윷놀이'},
+ {id:'grand',name:'대형 장터마당',x:900,y:755,capacity:16,mode:'team',desc:'10~16명이 함께하는 대규모 팀전'}
+];
+async function rpc(name,args){const a=API();if(!a?.rpc)throw new Error('온라인 서버 연결을 확인해 주세요.');const result=await a.rpc(name,args);if(result?.error)throw result.error;return result?.data!==undefined?result.data:result}
 function memberId(){return API()?.id||''}
 function appearance(){try{return {...p}}catch{return {hair:0,skin:0,top:0,bottom:0,shoe:0,dir:0}}}
 function createUI(){
@@ -49,15 +55,15 @@ function createUI(){
   <section class="yut-screen" id="yutMapScreen"><div class="yut-map-layout"><div class="yut-map-panel"><canvas id="yutMapCanvas" width="900" height="600" aria-label="장터마당 이동 지도"></canvas><div class="yut-speech-layer" id="yutBubbleLayer"></div><div class="yut-map-hint">방향키 / WASD · 터치 이동 · E 대화</div><div class="yut-map-actions"><button id="yutBoardButton">윷놀이 참가</button><button id="yutSnackButton">간식 사기</button></div><div class="yut-pad" aria-label="이동 방향"><button data-yut-dir="up">▲</button><button data-yut-dir="left">◀</button><button data-yut-dir="down">▼</button><button data-yut-dir="right">▶</button></div><button class="yut-interact" id="yutInteract">대화 · E</button></div><div id="yutMapChatSlot"></div></div></section>
   <section class="yut-screen" id="yutRoomsScreen" hidden><div class="yut-room-layout"><div><div class="yut-section-title"><div><h2>✦ 윷놀이 대기실</h2><p>개인전 2~4명 · 팀전 2~16명 · NPC 대전 없음</p></div><button id="yutRefreshRooms">새로고침</button></div><div class="yut-card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>새로운 윷놀이 방 만들기</b><button id="yutCreateToggle" class="yut-primary">방 만들기</button></div><div id="yutCreateBox" hidden><div class="yut-create-form" style="margin-top:12px"><div class="yut-field wide"><label for="yutRoomName">방 이름</label><input id="yutRoomName" maxlength="30" value="장터마당 윷놀이"></div><div class="yut-field"><label for="yutGameMode">게임 방식</label><select id="yutGameMode"><option value="solo">개인전</option><option value="team" selected>팀전</option></select></div><div class="yut-field"><label for="yutCapacity">참가 인원</label><select id="yutCapacity"></select></div></div><p class="yut-small-muted">승리 보상: 팀원 또는 개인에게 각각 10P 지급 · 팀전은 최대 8 대 8</p><button id="yutCreateBtn" class="yut-primary">방 생성</button></div></div><div id="yutRoomList" class="yut-room-list"></div></div><div id="yutRoomsChatSlot"></div></div></section>
   <section class="yut-screen" id="yutGameScreen" hidden><div class="yut-game-layout"><div id="yutGameMain"></div><div id="yutGameChatSlot"></div></div></section>
-  <section class="yut-screen" id="yutSnackScreen" hidden><div class="yut-section-title"><div><h2>🍡 장터 간식 가게</h2><p>간식을 먹으면 기분이 좋아져 캐릭터가 5초 동안 춤춥니다.</p></div><button id="yutSnackRefresh">보유 간식 새로고침</button></div><div id="yutSnackGrid" class="yut-snack-grid"></div></section>
+  <section class="yut-screen" id="yutSnackScreen" hidden><div class="yut-section-title"><div><h2>🍡 장터 간식 가게</h2><p>간식을 먹으면 기분이 좋아져 캐릭터가 5초 동안 춤춥니다.</p></div><button id="yutSnackRefresh">보유 간식 새로고침</button></div><div id="yutSnackStatus" class="yut-service-status" role="status">간식 가게를 준비하고 있습니다.</div><div id="yutSnackGrid" class="yut-snack-grid"></div></section>
   <section class="yut-screen" id="yutRankScreen" hidden><div class="yut-section-title"><div><h2>🏆 윷놀이 순위표</h2><p>승리 횟수 기준 · 개인별 기록</p></div><button id="yutRankRefresh">새로고침</button></div><div class="yut-card" id="yutRankList"></div></section>
   <div id="yutChatWrap" class="yut-sidepanel"><div class="yut-sidehead"><b id="yutChatTitle">장터 채팅</b><span class="yut-small-muted">말풍선 3초</span></div><div class="yut-chat-log" id="yutChatLog" aria-live="polite"></div><form class="yut-chat-form" id="yutChatForm"><input id="yutChatInput" maxlength="100" placeholder="메시지 입력" autocomplete="off" enterkeyhint="send"><button type="submit">전송</button></form><div class="yut-side-foot">엔터키로 입력 · 장터 / 경기 채팅 연동</div></div>
-  <div id="yutToastSlot"></div>
+  <div id="yutOverlayHost" class="yut-overlay-host"></div><div id="yutToastSlot"></div>
  </div>`;
  document.body.append(dlg);
  dlg.querySelector('#yutClose').addEventListener('click',close);
  dlg.querySelectorAll('[data-yut-screen]').forEach(b=>b.addEventListener('click',()=>setScreen(b.dataset.yutScreen)));
- dlg.querySelector('#yutBoardButton').addEventListener('click',()=>setScreen('rooms'));
+ dlg.querySelector('#yutBoardButton').addEventListener('click',()=>openSeatLobby(seatSpots[3]));
  dlg.querySelector('#yutSnackButton').addEventListener('click',()=>openSnacks());
  dlg.querySelector('#yutOpenMap').addEventListener('click',openMiniMap);
  dlg.querySelector('#yutInteract').addEventListener('click',interactNearest);
@@ -77,9 +83,9 @@ function createUI(){
 function toast(title,body=''){if(!dlg)return;const slot=$('yutToastSlot');if(!slot)return;slot.replaceChildren();const box=E('div');box.className='yut-toast';box.append(E('strong',title),E('span',body));slot.append(box);clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.remove(),2400);beep()}
 function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(880,c.currentTime);o.frequency.exponentialRampToValueAtTime(1320,c.currentTime+.09);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.07,c.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.22);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.23);o.onended=()=>c.close()}catch{}}
 function updateCapacityOptions(){const mode=$('yutGameMode')?.value||'team',sel=$('yutCapacity');if(!sel)return;const old=Number(sel.value)||4;sel.replaceChildren();const max=mode==='solo'?4:16;for(let n=2;n<=max;n++){const o=E('option',n+'명');o.value=String(n);sel.append(o)}sel.value=String(Math.min(max,Math.max(2,old)));}
-function setScreen(next){if(!dlg)return;screen=next;for(const id of ['Map','Rooms','Game','Snack','Rank'])$('yut'+id+'Screen').hidden=next!==id.toLowerCase();dlg.querySelectorAll('[data-yut-screen]').forEach(b=>b.classList.toggle('active',b.dataset.yutScreen===next));const chat=$('yutChatWrap');if(next==='map'){$('yutMapChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='rooms'){$('yutRoomsChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='game'){$('yutGameChatSlot').append(chat);setChatRoom(currentRoom?'game:'+currentRoom.id:'lobby','윷놀이 경기 채팅')}else{chat.remove();}
+function setScreen(next){if(!dlg)return;if($('yutSeatOverlay'))closeSeatLobby();screen=next;for(const id of ['Map','Rooms','Game','Snack','Rank'])$('yut'+id+'Screen').hidden=next!==id.toLowerCase();dlg.querySelectorAll('[data-yut-screen]').forEach(b=>b.classList.toggle('active',b.dataset.yutScreen===next));const chat=$('yutChatWrap');if(next==='map'){$('yutMapChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='rooms'){$('yutRoomsChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='game'){$('yutGameChatSlot').append(chat);setChatRoom(currentRoom?'game:'+currentRoom.id:'lobby','윷놀이 경기 채팅')}else{chat.remove();}
  if(next==='map'){resizeMap();drawMap();}if(next==='rooms')refreshRooms();if(next==='game')renderGame();if(next==='snacks')loadSnacks();if(next==='rank')loadRank();}
-async function open(){if(!API()?.id){alert('로그인 후 이용해 주세요.');return}createUI();if(active)return;active=true;serial++;pos={x:600,y:760,dir:0};target=null;keys.clear();peers.clear();bubbles.clear();currentRoom=null;spectator=false;selectedPiece=null;selectedBranch='outer';lastChatStamp='';seenChat.clear();chatKey='lobby';dlg.showModal();setScreen('map');await loadSnacks(true);startLive();clearInterval(presenceTimer);presenceTimer=setInterval(presenceHeartbeat,2500);clearInterval(chatTimer);chatTimer=setInterval(()=>loadChat(false),1800);clearInterval(roomTimer);roomTimer=setInterval(()=>{if(active&&screen==='rooms')refreshRooms();if(active&&screen==='game')refreshRoom(false)},1600);cancelAnimationFrame(frameTimer);lastFrame=0;frameTimer=requestAnimationFrame(frame);await presenceHeartbeat();await loadChat(true);}
+async function open(){if(!API()?.id){alert('로그인 후 이용해 주세요.');return}createUI();if(active)return;active=true;serial++;pos={x:600,y:835,dir:0};target=null;keys.clear();peers.clear();bubbles.clear();currentRoom=null;spectator=false;selectedPiece=null;selectedBranch='outer';lastChatStamp='';seenChat.clear();chatKey='lobby';dlg.showModal();setScreen('map');await loadSnacks(false);startLive();clearInterval(presenceTimer);presenceTimer=setInterval(presenceHeartbeat,2500);clearInterval(chatTimer);chatTimer=setInterval(()=>loadChat(false),1800);clearInterval(roomTimer);roomTimer=setInterval(()=>{if(active&&screen==='rooms')refreshRooms();if(active&&screen==='game')refreshRoom(false)},1600);cancelAnimationFrame(frameTimer);lastFrame=0;frameTimer=requestAnimationFrame(frame);await presenceHeartbeat();await loadChat(true);}
 async function close(){if(!active)return;const closingRoom=currentRoom;active=false;serial++;clearInterval(presenceTimer);clearInterval(chatTimer);clearInterval(roomTimer);cancelAnimationFrame(frameTimer);keys.clear();target=null;motionLink?.close();motionLink=null;if(closingRoom&&closingRoom.phase!=='playing'&&!spectator){try{await rpc('sinner_yut_action',{p_action:'leave',p_room:closingRoom.id,p_arg:{}})}catch{}}currentRoom=null;try{await rpc('sinner_yut_presence',{p_action:'leave',p_x:pos.x,p_y:pos.y,p_direction:pos.dir,p_appearance:{},p_emote:null})}catch{}if(miniMapOpen)closeMiniMap();if(dlg?.open)dlg.close();}
 function startLive(){motionLink?.close();motionLink=null;const a=API();if(a?.clubMotionLink){motionLink=a.clubMotionLink(data=>{if(!active||data?.room!=='yut')return;if(data.user&&data.user.id!==memberId())acceptPeer(data.user,true);if(data.chat?.id&&data.chat.id!==memberId())showBubble(data.chat.id,data.chat.text,Date.now());});}}
 function acceptPeer(u,live=false){if(!u||!u.id||u.id===memberId()||!Number.isFinite(Number(u.x))||!Number.isFinite(Number(u.y)))return;let v=peers.get(u.id),now=performance.now();if(!v){v={...u,x:Number(u.x),y:Number(u.y),tx:Number(u.x),ty:Number(u.y),seen:now,liveAt:live?now:-Infinity};peers.set(u.id,v)}else{const x=v.x,y=v.y;Object.assign(v,u,{tx:Number(u.x),ty:Number(u.y),seen:now,liveAt:live?now:v.liveAt});if(Math.hypot(x-Number(u.x),y-Number(u.y))<260){v.x=x;v.y=y}}}
@@ -89,29 +95,77 @@ function localName(){try{return p.name||'나'}catch{return '나'}}
 async function presenceHeartbeat(){if(!active)return;try{const rows=await rpc('sinner_yut_presence',{p_action:'heartbeat',p_x:Math.round(pos.x),p_y:Math.round(pos.y),p_direction:pos.dir,p_appearance:appearance(),p_emote:Date.now()<danceUntil?'dance':null});if(!active)return;for(const u of rows||[])if(u.id!==memberId())acceptPeer({...u,x:Number(u.x),y:Number(u.y),dir:u.direction,walking:false},false);const alive=new Set((rows||[]).map(x=>x.id));for(const [id,v] of peers)if(!alive.has(id)&&performance.now()-v.seen>22000)peers.delete(id);}catch(e){console.warn('yut presence',e.message)}}
 function moveStep(dt){let dx=(keys.has('right')?1:0)-(keys.has('left')?1:0),dy=(keys.has('down')?1:0)-(keys.has('up')?1:0);if(target){dx=target.x-pos.x;dy=target.y-pos.y;if(Math.hypot(dx,dy)<8){target=null;dx=dy=0}}if(dx||dy){const d=Math.hypot(dx,dy);pos.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?0:2);const speed=Math.min(d,dt*.19);pos.x=Math.max(70,Math.min(W-70,pos.x+dx/d*speed));pos.y=Math.max(120,Math.min(H-55,pos.y+dy/d*speed));sendLive();}}
 function frame(t){if(!active)return;frameTimer=requestAnimationFrame(frame);const dt=Math.min(40,t-lastFrame||16);lastFrame=t;moveStep(dt);for(const [id,v] of peers){const k=1-Math.exp(-dt/95);v.x+=(v.tx-v.x)*k;v.y+=(v.ty-v.y)*k;if(performance.now()-v.seen>22000)peers.delete(id);}if(screen==='map')drawMap();}
-function drawWorld(){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingEnabled=false;const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)},T=(s,a,b,col='#f7e8cb',size=18)=>{x.font=`bold ${size}px system-ui`;x.textAlign='center';x.fillStyle=col;x.fillText(s,a,b)};
- R(0,0,W,H,'#74513d');
- for(let y=0;y<H;y+=34){R(0,y,W,2,'#a77b5d');for(let xx=(Math.floor(y/34)%2)*48;xx<W;xx+=96){R(xx,y+3,92,29,((xx/96+y/34)|0)%2?'#886046':'#80583f');R(xx+3,y+5,86,2,'#b1815c');}}
- R(22,22,W-44,H-44,'#4c3340');R(30,30,W-60,H-60,'#d5a86f');R(38,38,W-76,H-76,'#76513e');
- // lantern strings
- for(let i=0;i<9;i++){const xx=90+i*128;R(xx,42,3,55,'#3b2934');R(xx-8,89,19,24,'#a34f5c');R(xx-5,92,13,18,'#f5c879');R(xx-3,110,9,6,'#e0ad65');}
- // food stall left
- R(85,130,315,205,'#4b2f38');R(75,118,335,35,'#d7b078');for(let i=0;i<7;i++){R(82+i*46,125,42,88,i%2?'#a64c5a':'#f0d5ad');R(82+i*46,125,42,9,'#f6dfb7');}R(93,205,300,118,'#81513e');R(102,214,282,96,'#b67b55');R(103,213,282,9,'#e8bf86');for(let i=0;i<5;i++){R(118+i*53,238,38,46,'#e5c18e');R(122+i*53,243,30,34,'#f4e5c9');R(128+i*53,251,18,14,'#b46a4e');}T('전통 엿 · 약과',240,185,'#fff0d5',18);T('YEOT & YAKGWA',240,302,'#fff0d5',11);
- // sikhye stall right
- R(800,130,315,205,'#4b2f38');R(790,118,335,35,'#d7b078');for(let i=0;i<7;i++){R(797+i*46,125,42,88,i%2?'#52725b':'#f0d5ad');R(797+i*46,125,42,9,'#f6dfb7');}R(808,205,300,118,'#81513e');R(817,214,282,96,'#b67b55');R(818,213,282,9,'#e8bf86');for(let i=0;i<5;i++){R(835+i*53,238,38,46,'#e5c18e');R(839+i*53,243,30,34,'#f4e5c9');R(845+i*53,251,18,14,'#8baf9c');}T('식혜 · 전통 음료',965,185,'#fff0d5',18);T('SIKHYE & DRINK',965,302,'#fff0d5',11);
- // resting tables and benches
- const bench=(bx,by)=>{R(bx-48,by+9,96,18,'#4b2d35');R(bx-46,by-4,92,18,'#bd8b60');R(bx-42,by-1,84,10,'#d5aa79');R(bx-38,by+20,8,18,'#5a3c36');R(bx+30,by+20,8,18,'#5a3c36')};
- bench(270,610);bench(935,610);bench(270,760);bench(935,760);
- // market awnings and floor details
- for(let i=0;i<8;i++){const xx=90+i*145;R(xx,390,90,56,'#69433b');R(xx+4,394,82,48,i%2?'#a45d56':'#8d6a4b');R(xx+8,398,74,5,'#e0b67b');}
- // yutnori play mat and board
- R(350,355,500,390,'#49303b');R(360,365,480,370,'#d5a86f');R(372,377,456,346,'#2f5749');R(382,387,436,326,'#e1c18a');R(392,397,416,306,'#315b4d');drawBoardGraphic(x,405,405,390,285,null,false);T('윷놀이 마당',600,710,'#fff1d6',20);T('YUTNORI COURTYARD',600,731,'#f2d1a6',10);
- // food benches and lanterns
- for(const [xx,yy] of [[520,250],[680,250],[490,790],[710,790],[65,510],[1135,510]]){R(xx-7,yy+12,14,18,'#4b2d35');R(xx-10,yy-9,20,22,'#a64d5a');R(xx-6,yy-5,12,13,'#f8d18c');R(xx-4,yy+13,8,5,'#e7b66e');}
- // small bridge/path
- R(550,120,100,180,'#9c7658');for(let y=126;y<300;y+=18){R(554,y,92,3,'#d6b183');}
- T('SINNER 장터마당',600,845,'#f7e7c9',22);
- return c;}
+function drawWorld(){
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ const T=(s,a,b,col='#f7e8cb',size=18)=>{x.font=`bold ${size}px system-ui`;x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle=col;x.fillText(s,a,b)};
+ const path=(pts,fill,stroke=null,lw=1)=>{x.beginPath();pts(x);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke()}};
+ const lantern=(cx,cy,scale=1)=>{x.save();x.translate(cx,cy);x.scale(scale,scale);R(-2,-34,4,12,'#49313a');R(-13,-24,26,30,'#9d3445');R(-10,-21,20,24,'#f7ca72');R(-13,-25,26,4,'#593744');R(-10,7,20,4,'#593744');R(-2,11,4,8,'#d6a05e');x.restore()};
+ const roof=(rx,ry,rw,rh)=>{x.save();
+  path(q=>{q.moveTo(rx+8,ry+rh*.48);q.quadraticCurveTo(rx+rw*.5,ry-rh*.2,rx+rw-8,ry+rh*.48);q.lineTo(rx+rw-22,ry+rh*.86);q.quadraticCurveTo(rx+rw*.5,ry+rh*.55,rx+22,ry+rh*.86);q.closePath()},'#342936','#211c2a',5);
+  path(q=>{q.moveTo(rx+8,ry+rh*.48);q.quadraticCurveTo(rx+rw*.5,ry-rh*.18,rx+rw-8,ry+rh*.48);q.lineTo(rx+rw-22,ry+rh*.73);q.quadraticCurveTo(rx+rw*.5,ry+rh*.42,rx+22,ry+rh*.73);q.closePath()},'#35414a','#1e2730',3);
+  for(let row=0;row<4;row++){let yy=ry+rh*(.38+row*.105);x.beginPath();x.moveTo(rx+rw*.08,yy);x.quadraticCurveTo(rx+rw*.5,yy-rh*.19,rx+rw*.92,yy);x.strokeStyle=row%2?'#667079':'#879092';x.lineWidth=4;x.stroke();}
+  for(let i=0;i<13;i++){let xx=rx+rw*(.08+i*.07);let yy=ry+rh*.42+Math.sin(i/12*Math.PI)*(-rh*.13);x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+rw*.025,yy+rh*.28);x.strokeStyle='#202833';x.lineWidth=3;x.stroke();}
+  for(const xx of [rx+18,rx+rw-18]){x.beginPath();x.ellipse(xx,ry+rh*.55,13,10,0,0,Math.PI*2);x.fillStyle='#27313a';x.fill();x.strokeStyle='#9a9b91';x.lineWidth=3;x.stroke();}
+  x.restore()};
+ const cushion=(cx,cy,color='#a84d58')=>{x.save();x.translate(cx,cy);R(-20,-10,40,24,'#4a3036');R(-18,-13,36,19,color);R(-14,-10,28,12,'#e3bd87');R(-17,-13,34,3,'#f5dcae');x.restore()};
+ const lowTable=(cx,cy,scale=1)=>{x.save();x.translate(cx,cy);x.scale(scale,scale);R(-38,12,76,13,'#4b3036');R(-34,4,8,19,'#593b32');R(26,4,8,19,'#593b32');x.beginPath();x.ellipse(0,0,43,20,0,0,Math.PI*2);x.fillStyle='#8b563c';x.fill();x.strokeStyle='#d3a66e';x.lineWidth=5;x.stroke();x.beginPath();x.ellipse(0,-2,32,12,0,0,Math.PI*2);x.fillStyle='#b87b4e';x.fill();x.restore()};
+ const stall=(sx,sy,sw,heading,accent)=>{x.save();
+  R(sx,sy+70,sw,178,'#56343a');R(sx+8,sy+78,sw-16,160,'#a76c4d');R(sx+16,sy+88,sw-32,130,'#d7b17b');
+  // tiled market awning
+  R(sx-10,sy+34,sw+20,42,'#392b35');R(sx-5,sy+29,sw+10,12,'#d4ae78');
+  for(let i=0;i<Math.floor(sw/26);i++){R(sx+i*26,sy+40,24,34,i%2?accent:'#f1d5a8');R(sx+i*26+2,sy+42,20,4,'#f8e7c8');}
+  for(let i=0;i<4;i++){R(sx+20+i*(sw-50)/4,sy+103,30,42,'#f4e5c8');R(sx+24+i*(sw-50)/4,sy+107,22,34,'#8f5749');}
+  R(sx+10,sy+220,sw-20,10,'#54333a');T(heading,sx+sw/2,sy+18,'#fff0d2',17);T('전통 장터 · 손님 환영',sx+sw/2,sy+207,'#fff1d6',11);
+  x.restore()};
+ // Courtyard stone paving
+ R(0,0,W,H,'#92775e');
+ for(let yy=0;yy<H;yy+=48){for(let xx=(Math.floor(yy/48)%2)*42;xx<W;xx+=84){R(xx+2,yy+2,78,42,((xx/84+yy/48)|0)%2?'#aa8a6b':'#9b7d61');R(xx+5,yy+5,72,2,'#c5a17a');}}
+ R(18,18,W-36,H-36,'#4c3541');R(27,27,W-54,H-54,'#d1a66e');R(35,35,W-70,H-70,'#8f7257');
+ // Traditional main hall and tiled roof
+ R(250,215,700,575,'#4b3038');R(265,225,670,550,'#d4ae79');R(278,238,644,522,'#72503f');
+ roof(220,95,760,165);
+ // raised eaves and hanji wall
+ R(300,250,600,270,'#e1c59b');R(315,263,570,240,'#f0dcb8');
+ for(let i=0;i<7;i++){let xx=322+i*82;R(xx,250,13,525,'#583a36');R(xx+4,254,5,515,'#b47d53');}
+ R(300,500,600,18,'#5a3838');R(300,510,600,13,'#c38c5e');
+ // lattice doors / paper panels
+ for(let i=0;i<5;i++){let xx=360+i*98;R(xx,295,78,185,'#6b4239');R(xx+5,300,68,175,'#e9d8b9');R(xx+12,307,54,160,'#f7ead0');for(let gx=1;gx<4;gx++){R(xx+12+gx*13,307,3,160,'#8a614b')}for(let gy=1;gy<8;gy++)R(xx+12,307+gy*19,54,3,'#8a614b');R(xx+34,390,10,14,'#b57b4c');}
+ // pillars and stone plinths
+ for(const xx of [295,455,745,905]){R(xx-19,480,38,24,'#4b3337');R(xx-12,270,24,260,'#80543c');R(xx-7,273,8,250,'#b27d50');R(xx-22,520,44,13,'#d6b27c');}
+ // roof ridge ornaments and signboard
+ R(480,140,240,45,'#4a303b');R(490,147,220,30,'#815044');T('장터마당 · 윷놀이 사랑채',600,169,'#f8e5c4',18);
+ // side market stalls
+ stall(45,190,245,'전통 엿 · 약과','#a64c59');stall(910,190,245,'식혜 · 전통 음료','#52745d');
+ // hanging lanterns and bunting
+ for(const xx of [95,220,355,480,600,720,845,980,1105])lantern(xx,205,.82);
+ for(let i=0;i<8;i++){let xx=160+i*126;R(xx,70,3,65,'#48313a');R(xx-8,124,19,25,'#a33f4c');R(xx-5,127,13,18,'#f4cb7b');R(xx-3,145,9,5,'#d69a5e');}
+ // stone walkway and waiting benches
+ R(500,780,200,105,'#b99a72');for(let yy=790;yy<875;yy+=22)R(505,yy,190,3,'#8d7058');
+ for(const [xx,yy] of [[390,830],[810,830],[470,745],[730,745]]){R(xx-48,yy+10,96,18,'#50343a');R(xx-44,yy-5,88,18,'#b67e55');R(xx-39,yy-2,78,10,'#d5aa78');R(xx-37,yy+25,9,15,'#563a36');R(xx+28,yy+25,9,15,'#563a36');}
+ // Main yut board platform
+ R(360,365,480,390,'#49303b');R(370,375,460,370,'#d4ad74');R(382,387,436,346,'#315b4d');
+ drawBoardGraphic(x,395,395,410,330,null,false);
+ T('중앙 윷놀이판',600,742,'#fff0d5',18);
+ // four real seat/table areas around the central board
+ const seatArt=(s)=>{const {x:cx,y:cy}=s; if(s.id==='grand'){
+   R(cx-105,cy-65,210,125,'#53363b');R(cx-98,cy-58,196,111,'#c69a68');R(cx-88,cy-48,176,91,'#315849');
+   for(let i=0;i<8;i++){let a=Math.PI*2*i/8;cushion(cx+Math.cos(a)*126,cy+Math.sin(a)*78,i%2?'#527b74':'#b04f5a');}
+   T('10~16인 단체전',cx,cy+5,'#fff0d8',14);
+  }else{
+   lowTable(cx,cy,.9);const n=s.capacity;for(let i=0;i<n;i++){let a=-Math.PI/2+i*Math.PI*2/n;cushion(cx+Math.cos(a)*62,cy+Math.sin(a)*48,i%2?'#557b72':'#b04f5a');}
+   T(s.capacity+'인석',cx,cy+4,'#fff0d8',12);
+  }
+  T(s.name,cx,cy+94,'#fff0d8',14);
+ };
+ seatSpots.forEach(seatArt);
+ // counters and signs
+ R(70,455,220,48,'#57373d');R(76,461,208,36,'#e8c994');T('엿 · 약과 상점',180,486,'#56383c',15);
+ R(910,455,220,48,'#57373d');R(916,461,208,36,'#e8c994');T('식혜 · 음료 상점',1020,486,'#56383c',15);
+ // stone entrance and direction signs
+ R(520,858,160,24,'#54343b');R(530,862,140,13,'#d2aa76');T('SINNER 전통 장터',600,884,'#fff1d6',15);
+ return c;
+}
 function drawBoardGraphic(ctx,x,y,w,h,game=null,showPieces=true){
  const sx=w/700,sy=h/600;ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);
  ctx.fillStyle='#5a3b35';ctx.fillRect(0,0,700,600);ctx.fillStyle='#d7b27b';ctx.fillRect(10,10,680,580);ctx.fillStyle='#315849';ctx.fillRect(24,24,652,552);
@@ -130,16 +184,60 @@ function drawPawn(ctx,x,y,color='#b94f65',id=0,scale=1){ctx.save();ctx.translate
 function drawAvatar(ctx,x,y,a,walking=false,dancing=false,scale=1){const sway=dancing?Math.sin(Date.now()/75)*.18:0;ctx.save();ctx.translate(x,y);if(dancing){ctx.translate(0,-Math.abs(Math.sin(Date.now()/85))*5);ctx.rotate(sway)}let previous=null,swapped=false,drawn=false;try{previous=g;g=ctx;swapped=true;if(typeof avatar==='function'){avatar(0,0,{...appearance(),...a,dir:a?.dir??0,clubDrink:null,clubMotion:null,clubTipsyUntil:0,action:0,actionStart:0},walking,false,scale);drawn=true;}}catch{}finally{if(swapped)g=previous;}if(!drawn)fallbackAvatar(ctx,0,0,a,scale);ctx.restore();}
 function fallbackAvatar(ctx,x,y,a,scale=1){ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);const color=['#b94f65','#397c9b','#63854b','#9465a8'][Number(a?.skin||0)%4];ctx.fillStyle='#342633';ctx.fillRect(-8,-14,16,19);ctx.fillStyle=color;ctx.fillRect(-8,-16,16,11);ctx.fillStyle='#f1cdb4';ctx.fillRect(-6,-29,12,12);ctx.fillStyle='#342633';ctx.fillRect(-3,-25,2,2);ctx.fillRect(2,-25,2,2);ctx.fillStyle='#76503e';ctx.fillRect(-7,-33,14,5);ctx.restore();}
 function emoteActive(v){const raw=v?.emote_until;const until=typeof raw==='string'?Date.parse(raw):Number(raw||0);return (v?.emote==='dance'||until>Date.now())&&until>Date.now();}
-function drawMap(){const canvas=$('yutMapCanvas');if(!canvas||!canvas.clientWidth)return;if(!worldCanvas)worldCanvas=drawWorld();const cw=canvas.clientWidth,ch=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);if(canvas.width!==Math.round(cw*dpr)||canvas.height!==Math.round(ch*dpr)){canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr)}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;const scale=Math.max(Math.min(cw/760,ch/560,1.15),cw/W,ch/H),vw=Math.min(W,cw/scale),vh=Math.min(H,ch/scale);camera.scale=scale;camera.x=Math.max(0,Math.min(W-vw,pos.x-vw/2));camera.y=Math.max(0,Math.min(H-vh,pos.y-vh/2));ctx.drawImage(worldCanvas,camera.x,camera.y,vw,vh,0,0,cw,ch);ctx.save();ctx.scale(scale,scale);ctx.translate(-camera.x,-camera.y);
- const actors=[];for(const n of npcs){actors.push({y:n.y,draw:()=>{drawAvatar(ctx,n.x,n.y,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:0},false,false,.9);nameTag(ctx,n.x,n.y,n.name)}})}for(const n of guests){const phase=Date.now()/1400+n.phase;const x=n.x+Math.sin(phase)*24,y=n.y+Math.cos(phase*.8)*12;actors.push({y,draw:()=>{drawAvatar(ctx,x,y,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:Math.cos(phase)>0?1:3},Math.abs(Math.cos(phase))>.2,false,.88);nameTag(ctx,x,y,n.name)}})}
+function drawMap(){
+ const canvas=$('yutMapCanvas');if(!canvas||!canvas.clientWidth)return;if(!worldCanvas)worldCanvas=drawWorld();
+ const cw=canvas.clientWidth,ch=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+ if(canvas.width!==Math.round(cw*dpr)||canvas.height!==Math.round(ch*dpr)){canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr)}
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#35263b';ctx.fillRect(0,0,cw,ch);
+ const scale=Math.min(cw/W,ch/H),drawW=W*scale,drawH=H*scale,offsetX=(cw-drawW)/2,offsetY=(ch-drawH)/2;
+ camera={x:0,y:0,scale,offsetX,offsetY};ctx.drawImage(worldCanvas,offsetX,offsetY,drawW,drawH);
+ ctx.save();ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
+ const actors=[];for(const n of npcs){actors.push({y:n.y,draw:()=>{drawAvatar(ctx,n.x,n.y,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:0},false,false,.9);nameTag(ctx,n.x,n.y,n.name)}})}
+ for(const n of guests){const phase=Date.now()/1400+n.phase;const xx=n.x+Math.sin(phase)*24,yy=n.y+Math.cos(phase*.8)*12;actors.push({y:yy,draw:()=>{drawAvatar(ctx,xx,yy,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:Math.cos(phase)>0?1:3},Math.abs(Math.cos(phase))>.2,false,.88);nameTag(ctx,xx,yy,n.name)}})}
  for(const v of peers.values()){actors.push({y:v.y,draw:()=>{const dance=emoteActive(v);drawAvatar(ctx,v.x,v.y,{...v.appearance,dir:v.direction??v.dir??0},Math.hypot(v.tx-v.x,v.ty-v.y)>2,dance,.92);nameTag(ctx,v.x,v.y,v.nickname||'회원');}})}
- actors.push({y:pos.y,draw:()=>{drawAvatar(ctx,pos.x,pos.y,{...appearance(),dir:pos.dir},keys.size>0,Date.now()<danceUntil,1);nameTag(ctx,pos.x,pos.y,localName())}});actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());ctx.restore();renderBubbles(canvas,cw,ch,scale);
+ actors.push({y:pos.y,draw:()=>{drawAvatar(ctx,pos.x,pos.y,{...appearance(),dir:pos.dir},keys.size>0,Date.now()<danceUntil,1);nameTag(ctx,pos.x,pos.y,localName())}});
+ actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());ctx.restore();renderBubbles(canvas,cw,ch,scale);
 }
 function nameTag(ctx,x,y,name){ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';const w=Math.min(150,ctx.measureText(name).width+12);ctx.fillStyle='#34263be8';ctx.beginPath();ctx.roundRect(x-w/2,y+3,w,18,5);ctx.fill();ctx.strokeStyle='#caa5bd';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#fff4e6';ctx.fillText(name,x,y+16,w-6);ctx.restore();}
-function renderBubbles(canvas,cw,ch,scale){const layer=$('yutBubbleLayer');if(!layer)return;const rect=canvas.getBoundingClientRect(),lr=layer.getBoundingClientRect();const visible=new Set(),now=Date.now();const actors=[...peers.entries()].map(([id,v])=>({id,x:v.x,y:v.y}));actors.push({id:memberId(),x:pos.x,y:pos.y});for(const a of actors){const b=bubbles.get(String(a.id));if(!b||b.until<=now){bubbles.delete(String(a.id));continue}const x=(a.x-camera.x)*scale,y=(a.y-camera.y)*scale;if(x<0||x>cw||y<0||y>ch)continue;let node=layer.querySelector(`[data-yut-bubble="${CSS.escape(String(a.id))}"]`);if(!node){node=E('div');node.className='yut-world-bubble';node.dataset.yutBubble=String(a.id);layer.append(node)}node.textContent=b.text;const half=node.offsetWidth/2,cx=Math.max(half+4,Math.min(cw-half-4,x));node.style.left=cx+'px';node.style.top=Math.max(node.offsetHeight+10,y-36)+'px';node.style.setProperty('--tail',Math.max(9,Math.min(node.offsetWidth-9,x-cx+half))+'px');visible.add(String(a.id));}for(const node of [...layer.children])if(!visible.has(node.dataset.yutBubble))node.remove();}
+function renderBubbles(canvas,cw,ch,scale){const layer=$('yutBubbleLayer');if(!layer)return;const rect=canvas.getBoundingClientRect(),lr=layer.getBoundingClientRect();const visible=new Set(),now=Date.now();const actors=[...peers.entries()].map(([id,v])=>({id,x:v.x,y:v.y}));actors.push({id:memberId(),x:pos.x,y:pos.y});for(const a of actors){const b=bubbles.get(String(a.id));if(!b||b.until<=now){bubbles.delete(String(a.id));continue}const x=camera.offsetX+a.x*scale,y=camera.offsetY+a.y*scale;if(x<0||x>cw||y<0||y>ch)continue;let node=layer.querySelector(`[data-yut-bubble="${CSS.escape(String(a.id))}"]`);if(!node){node=E('div');node.className='yut-world-bubble';node.dataset.yutBubble=String(a.id);layer.append(node)}node.textContent=b.text;const half=node.offsetWidth/2,cx=Math.max(half+4,Math.min(cw-half-4,x));node.style.left=cx+'px';node.style.top=Math.max(node.offsetHeight+10,y-36)+'px';node.style.setProperty('--tail',Math.max(9,Math.min(node.offsetWidth-9,x-cx+half))+'px');visible.add(String(a.id));}for(const node of [...layer.children])if(!visible.has(node.dataset.yutBubble))node.remove();}
 function resizeMap(){const c=$('yutMapCanvas');if(c){c.width=0;c.height=0;}}
-function mapClick(e){if(screen!=='map')return;const c=$('yutMapCanvas'),r=c.getBoundingClientRect(),x=camera.x+(e.clientX-r.left)/camera.scale,y=camera.y+(e.clientY-r.top)/camera.scale;const n=[...npcs].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find(a=>Math.hypot(a.x-x,a.y-y)<58);if(n){if(n.kind==='snack')openSnacks();else if(n.kind==='board')setScreen('rooms');else toast(n.name,'장터마당에 오신 것을 환영합니다.');return;}if(Math.abs(x-600)<250&&Math.abs(y-470)<190){setScreen('rooms');return;}target={x:Math.max(60,Math.min(W-60,x)),y:Math.max(110,Math.min(H-60,y))};}
-function interactNearest(){const all=[...npcs].map(n=>({...n,d:Math.hypot(n.x-pos.x,n.y-pos.y)})).sort((a,b)=>a.d-b.d);const n=all[0];if(!n||n.d>100){toast('장터마당','가까운 상인이나 윷놀이판으로 이동해 주세요.');return}if(n.kind==='snack')openSnacks();else if(n.kind==='board')setScreen('rooms');else toast(n.name,'어서 오세요!');}
+function mapClick(e){
+ if(screen!=='map')return;const c=$('yutMapCanvas'),r=c.getBoundingClientRect();
+ const x=(e.clientX-r.left-camera.offsetX)/camera.scale,y=(e.clientY-r.top-camera.offsetY)/camera.scale;
+ if(x<0||x>W||y<0||y>H)return;
+ const seat=[...seatSpots].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find(a=>Math.hypot(a.x-x,a.y-y)<105);
+ if(seat){openSeatLobby(seat);return;}
+ const n=[...npcs].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find(a=>Math.hypot(a.x-x,a.y-y)<78);
+ if(n){if(n.kind==='snack')openSnacks();else if(n.kind==='board')openSeatLobby(seatSpots[3]);else toast(n.name,'장터마당에 오신 것을 환영합니다.');return;}
+ if((x<300&&y>185&&y<510)||(x>900&&y>185&&y<510)){openSnacks();return;}
+ if(x>350&&x<850&&y>365&&y<755){openSeatLobby(seatSpots[2]);return;}
+ target={x:Math.max(60,Math.min(W-60,x)),y:Math.max(110,Math.min(H-60,y))};
+}
+function interactNearest(){
+ const all=[...npcs.map(n=>({...n,d:Math.hypot(n.x-pos.x,n.y-pos.y),type:'npc'})),...seatSpots.map(s=>({...s,d:Math.hypot(s.x-pos.x,s.y-pos.y),type:'seat'}))].sort((a,b)=>a.d-b.d);
+ const n=all[0];if(!n||n.d>115){toast('장터마당','가까운 좌석이나 상점 앞으로 이동해 주세요.');return;}
+ if(n.type==='seat'){openSeatLobby(n);return;}
+ if(n.kind==='snack')openSnacks();else if(n.kind==='board')openSeatLobby(seatSpots[3]);else toast(n.name,'어서 오세요!');
+}
+function closeSeatLobby(){seatLobbySpot=null;$('yutSeatOverlay')?.remove();}
+async function openSeatLobby(spot=seatSpots[3]){
+ if(!dlg)return;closeSeatLobby();seatLobbySpot=spot;setScreen('map');
+ const host=$('yutOverlayHost');if(!host)return;
+ const overlay=E('div');overlay.id='yutSeatOverlay';overlay.className='yut-seat-overlay';
+ const panel=E('section');panel.className='yut-seat-modal';
+ const head=E('div');head.className='yut-seat-modal-head';const title=E('div');title.append(E('small','SINNER · YUTNORI TABLE'),E('h2','🪵 '+spot.name),E('p',spot.desc));head.append(title,B('닫기',closeSeatLobby));panel.append(head);
+ const form=E('div');form.className='yut-seat-form';
+ const nameField=E('label');nameField.className='yut-field';nameField.append(E('span','방 이름'));const nameInput=E('input');nameInput.maxLength=30;nameInput.value=spot.name+' 윷놀이';nameField.append(nameInput);
+ const modeField=E('label');modeField.className='yut-field';modeField.append(E('span','게임 방식'));const modeSelect=E('select');for(const [v,t] of [['solo','개인전'],['team','팀전']]){const o=E('option',t);o.value=v;modeSelect.append(o)}modeSelect.value=spot.mode;modeField.append(modeSelect);
+ const capField=E('label');capField.className='yut-field';capField.append(E('span','참가 인원'));const capSelect=E('select');capField.append(capSelect);
+ const updateCaps=()=>{const old=Number(capSelect.value)||spot.capacity;capSelect.replaceChildren();const mode=modeSelect.value;let vals;if(mode==='solo'){vals=[2,3,4].filter(n=>n<=spot.capacity||spot.capacity===16)}else if(spot.id==='grand'){vals=Array.from({length:7},(_,i)=>10+i)}else{vals=Array.from({length:Math.max(1,spot.capacity-1)},(_,i)=>i+2)}for(const n of vals){const o=E('option',n+'명');o.value=String(n);capSelect.append(o)}capSelect.value=String(vals.includes(old)?old:(mode==='team'&&spot.id==='grand'?16:Math.min(spot.capacity,vals[0]||2)));};
+ modeSelect.addEventListener('change',updateCaps);updateCaps();form.append(nameField,modeField,capField);panel.append(form);
+ const create=B('이 좌석에서 방 만들기',async()=>{create.disabled=true;try{const d=await rpc('sinner_yut_action',{p_action:'create',p_room:null,p_arg:{name:nameInput.value.trim()||spot.name,game_mode:modeSelect.value,capacity:Number(capSelect.value)}});currentRoom=d.room;spectator=false;selectedPiece=null;lastRoomStamp=JSON.stringify(currentRoom);closeSeatLobby();setScreen('game');renderGame();toast('방 생성 완료',`${currentRoom.name} · ${currentRoom.capacity}명`);}finally{create.disabled=false;}},'yut-primary');panel.append(create);
+ const roomsHead=E('div');roomsHead.className='yut-seat-room-head';roomsHead.append(E('b','참가할 수 있는 방'),B('새로고침',reloadRooms));panel.append(roomsHead);
+ const roomListBox=E('div');roomListBox.className='yut-seat-room-list';roomListBox.append(E('div','열린 방을 확인하고 있습니다…'));panel.append(roomListBox);
+ async function reloadRooms(){roomListBox.replaceChildren(E('div','방 목록을 불러오는 중…'));try{const d=await rpc('sinner_yut_action',{p_action:'list',p_room:null,p_arg:{}});roomList=d.rooms||[];roomListBox.replaceChildren();const filtered=roomList.filter(r=>r.phase==='waiting'&&Number(r.players)<Number(r.capacity)&&(spot.id==='grand'?Number(r.capacity)>=10:Number(r.capacity)===Number(spot.capacity)));if(!filtered.length){roomListBox.append(E('div','현재 참가할 수 있는 방이 없습니다. 위에서 새 방을 만들 수 있습니다.'));return;}for(const room of filtered){const card=E('div');card.className='yut-seat-room';const meta=E('div');meta.append(E('b',room.name),E('small',`${room.game_mode==='solo'?'개인전':'팀전'} · ${room.players}/${room.capacity}명 · ${room.reward_points}P`));card.append(meta,B('참가',async()=>{const d=await rpc('sinner_yut_action',{p_action:'join',p_room:room.id,p_arg:{}});currentRoom=d.room;spectator=false;selectedPiece=null;lastRoomStamp=JSON.stringify(currentRoom);closeSeatLobby();setScreen('game');renderGame();toast('참가 완료','대기실에서 준비 버튼을 눌러 주세요.');} ,'yut-secondary'));roomListBox.append(card);}}catch(err){roomListBox.replaceChildren(E('div','서버 연결 오류: '+(err.message||String(err))));}}
+ overlay.append(panel);host.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)closeSeatLobby()});await reloadRooms();
+}
 function openMiniMap(){if(miniMapOpen)return;miniMapOpen=true;const wrap=E('div');wrap.className='yut-mini-map';wrap.id='yutMiniMap';const panel=E('div');panel.className='yut-mini-map-inner';const head=E('div');head.className='yut-mini-map-head';head.append(E('b','🏮 장터마당 전체 지도'),B('닫기',closeMiniMap));const c=E('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(worldCanvas||drawWorld(),0,0);panel.append(head,c,E('p','왼쪽은 전통 엿·약과, 오른쪽은 식혜·음료, 중앙은 윷놀이 마당입니다.'));wrap.append(panel);wrap.addEventListener('click',e=>{if(e.target===wrap)closeMiniMap()});dlg.append(wrap);}
 function closeMiniMap(){const n=$('yutMiniMap');n?.remove();miniMapOpen=false;}
 async function setChatRoom(key,title){if(chatKey===key&&$('yutChatTitle')?.textContent===title)return;chatKey=key;lastChatStamp='';seenChat.clear();$('yutChatTitle').textContent=title;await loadChat(true);}
@@ -149,9 +247,9 @@ function renderChatRows(rows){const log=$('yutChatLog');if(!log)return;lastChatS
 async function refreshRooms(){if(!active)return;try{const d=await rpc('sinner_yut_action',{p_action:'list',p_room:null,p_arg:{}});roomList=d.rooms||[];renderRooms();}catch(e){$('yutRoomList').replaceChildren(E('p','방 목록을 불러오지 못했습니다: '+e.message));}}
 function renderRooms(){const list=$('yutRoomList');if(!list)return;list.replaceChildren();if(!roomList.length){const empty=E('div','아직 열린 윷놀이 방이 없습니다. 첫 번째 방을 만들어 보세요.');empty.className='yut-empty';list.append(empty);return;}for(const r of roomList){const card=E('div');card.className='yut-card yut-room-card';card.append(E('h3',r.name));const meta=E('div');meta.className='yut-room-meta';meta.append(chip(r.game_mode==='solo'?'개인전':'팀전'),chip(`${r.players}/${r.capacity}명`),chip(r.phase==='playing'?'진행 중':'대기 중'),chip(`승리 보상 ${r.reward_points}P`));card.append(meta);const action=r.phase==='playing'?B('관전하기',()=>watchRoom(r.id),'yut-secondary'):B('참가하기',()=>joinRoom(r.id),'yut-primary');action.disabled=r.players>=r.capacity&&r.phase==='waiting';card.append(action);list.append(card);}}
 function chip(text){const n=E('span',text);n.className='yut-chip';return n;}
-async function createRoom(){const name=$('yutRoomName').value.trim()||'장터마당 윷놀이',game_mode=$('yutGameMode').value,capacity=Number($('yutCapacity').value);const b=$('yutCreateBtn');b.disabled=true;try{const d=await rpc('sinner_yut_action',{p_action:'create',p_room:null,p_arg:{name,game_mode,capacity}});currentRoom=d.room;spectator=false;selectedPiece=null;setScreen('game');toast('방 생성 완료',`${name} · ${capacity}명`);}finally{b.disabled=false;}}
-async function joinRoom(id){const d=await rpc('sinner_yut_action',{p_action:'join',p_room:id,p_arg:{}});currentRoom=d.room;spectator=false;selectedPiece=null;setScreen('game');toast('참가 완료','참가자들이 준비하면 방장이 시작합니다.');}
-async function watchRoom(id){const d=await rpc('sinner_yut_action',{p_action:'watch',p_room:id,p_arg:{}});currentRoom=d.room;spectator=!d.is_player;selectedPiece=null;lastRoomStamp=JSON.stringify(currentRoom);setScreen('game');toast(spectator?'관전 입장':'경기 재접속',spectator?'경기를 관전할 수 있습니다.':'진행 중인 내 차례로 복귀했습니다.');}
+async function createRoom(){const name=$('yutRoomName').value.trim()||'장터마당 윷놀이',game_mode=$('yutGameMode').value,capacity=Number($('yutCapacity').value);const b=$('yutCreateBtn');b.disabled=true;try{const d=await rpc('sinner_yut_action',{p_action:'create',p_room:null,p_arg:{name,game_mode,capacity}});currentRoom=d.room;spectator=false;selectedPiece=null;lastRoomStamp=JSON.stringify(currentRoom);setScreen('game');renderGame();toast('방 생성 완료',`${name} · ${capacity}명`);}finally{b.disabled=false;}}
+async function joinRoom(id){const d=await rpc('sinner_yut_action',{p_action:'join',p_room:id,p_arg:{}});currentRoom=d.room;spectator=false;selectedPiece=null;lastRoomStamp=JSON.stringify(currentRoom);setScreen('game');renderGame();toast('참가 완료','참가자들이 준비하면 방장이 시작합니다.');}
+async function watchRoom(id){const d=await rpc('sinner_yut_action',{p_action:'watch',p_room:id,p_arg:{}});currentRoom=d.room;spectator=!d.is_player;selectedPiece=null;lastRoomStamp=JSON.stringify(currentRoom);setScreen('game');renderGame();toast(spectator?'관전 입장':'경기 재접속',spectator?'경기를 관전할 수 있습니다.':'진행 중인 내 차례로 복귀했습니다.');}
 async function refreshRoom(render=true){if(!active||!currentRoom)return;const id=currentRoom.id;try{const d=await rpc('sinner_yut_action',{p_action:'state',p_room:id,p_arg:{}});if(!active||currentRoom?.id!==id)return;const next=d.room;const stamp=JSON.stringify(next);if(stamp!==lastRoomStamp){currentRoom=next;lastRoomStamp=stamp;if(render&&screen==='game')renderGame();if(next.phase==='finished'&&screen==='game'){const winner=next.game?.teams?.find(t=>t.id===next.winner_team);if(winner)toast('🏆 '+winner.name+' 승리',`팀원 전원에게 ${next.reward_points}P 지급`);API()?.refreshPoints?.();loadSnacks(true);}}else currentRoom=next;updateTurnTimer();if(next.phase==='playing'&&next.game?.turn_started_at&&Date.now()-Date.parse(next.game.turn_started_at)>=45000){try{const timed=await rpc('sinner_yut_action',{p_action:'timeout',p_room:id,p_arg:{}});if(active&&currentRoom?.id===id){currentRoom=timed.room;lastRoomStamp=JSON.stringify(currentRoom);if(screen==='game')renderGame();}}catch{}}}catch(e){if(screen==='game')$('yutGameMain')?.prepend(E('p','연결 확인: '+e.message));}}
 async function readyToggle(){const d=await rpc('sinner_yut_action',{p_action:'ready',p_room:currentRoom.id,p_arg:{}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);renderGame();}
 async function startGame(){const d=await rpc('sinner_yut_action',{p_action:'start',p_room:currentRoom.id,p_arg:{}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);renderGame();toast('게임 시작','윷가락을 던져 보세요!');}
@@ -190,10 +288,10 @@ function needsBranch(piece,steps){let trail=[...(piece?.trail||[])];if(!trail.le
 async function throwYut(){if(!currentRoom)return;const b=$('yutGameMain')?.querySelector('.yut-game-info button');if(b)b.disabled=true;try{const d=await rpc('sinner_yut_action',{p_action:'throw',p_room:currentRoom.id,p_arg:{}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);rollingUntil=Date.now()+720;renderGame();await pause(760);$('yutGameMain')?.querySelector('.yut-roll-stage')?.classList.remove('rolling');await refreshRoom(true);}catch(e){if(b?.isConnected)b.disabled=false;throw e;}}
 async function movePiece(branch){if(selectedPiece===null||!currentRoom)return;const id=selectedPiece;selectedPiece=null;try{const d=await rpc('sinner_yut_action',{p_action:'move',p_room:currentRoom.id,p_arg:{piece_id:id,branch}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);renderGame();if(currentRoom.phase==='finished'){API()?.refreshPoints?.();loadSnacks(true);toast('윷놀이 종료','승리 팀원에게 포인트를 지급했습니다.');}else if(currentRoom.game?.last_event)toast('말 이동',currentRoom.game.last_event);}catch(e){selectedPiece=id;renderGame();throw e;}}
 async function skipTurn(){const d=await rpc('sinner_yut_action',{p_action:'skip',p_room:currentRoom.id,p_arg:{}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);renderGame();}
-async function openSnacks(){setScreen('snacks');await loadSnacks();}
-async function loadSnacks(silent=false){if(!active)return;try{const d=await rpc('sinner_yut_snack',{p_action:'state',p_snack:null});points=Number(d.points)||0;snackCounts=d.snacks||{};updateBalance();if(screen==='snacks')renderSnacks();}catch(e){if(!silent)toast('간식 목록 오류',e.message);}}
+function openSnacks(){renderSnacks();const status=$('yutSnackStatus');if(status){status.textContent='간식 가게 정보를 불러오는 중…';status.classList.remove('error');}setScreen('snacks');}
+async function loadSnacks(silent=false){if(!active)return;try{const d=await rpc('sinner_yut_snack',{p_action:'state',p_snack:null});points=Number(d.points)||0;snackCounts=d.snacks||{};snackServiceReady=true;updateBalance();if(screen==='snacks'){const status=$('yutSnackStatus');if(status){status.textContent='장터 간식을 골라 구매하거나 보유한 간식을 먹어 보세요.';status.classList.remove('error');}renderSnacks();}}catch(e){snackServiceReady=false;const msg=e.message||String(e);const bal=$('yutBalance');if(bal)bal.textContent='포인트 연결 확인 필요';const status=$('yutSnackStatus');if(status){status.textContent='간식 구매 서버에 연결되지 않았습니다. Supabase에서 club_yut20.sql을 실행하고 스키마 캐시를 새로고침해 주세요. 오류: '+msg;status.classList.add('error');}if(screen==='snacks')renderSnacks();if(!silent)toast('간식 서버 연결 실패',msg);}}
 function updateBalance(){const n=$('yutBalance');if(n)n.textContent=`보유 포인트 ${points.toLocaleString('ko-KR')}P`;}
-function renderSnacks(){const grid=$('yutSnackGrid');if(!grid)return;grid.replaceChildren();for(const item of snacks){const card=E('div');card.className='yut-card yut-snack-card';const art=E('div',item.icon);art.className='yut-snack-art';card.append(art,E('h3',item.name),E('p',item.desc),E('b',`${item.price}P`),E('span',`보유 ${Number(snackCounts[item.id]||0)}개`));const row=E('div');row.className='yut-snack-buttons';row.append(B('구매',()=>buySnack(item),'yut-primary'),B('먹기',()=>eatSnack(item),'yut-secondary'));row.lastChild.disabled=Number(snackCounts[item.id]||0)<=0;card.append(row);grid.append(card);}}
+function renderSnacks(){const grid=$('yutSnackGrid');if(!grid)return;grid.replaceChildren();for(const item of snacks){const card=E('div');card.className='yut-card yut-snack-card';const art=E('div',item.icon);art.className='yut-snack-art';card.append(art,E('h3',item.name),E('p',item.desc),E('b',`${item.price}P`),E('span',`보유 ${Number(snackCounts[item.id]||0)}개`));const row=E('div');row.className='yut-snack-buttons';const buy=B('구매',()=>buySnack(item),'yut-primary'),eat=B('먹기',()=>eatSnack(item),'yut-secondary');buy.disabled=!snackServiceReady;eat.disabled=!snackServiceReady||Number(snackCounts[item.id]||0)<=0;row.append(buy,eat);card.append(row);grid.append(card);}}
 async function buySnack(item){const d=await rpc('sinner_yut_snack',{p_action:'buy',p_snack:item.id});points=Number(d.points)||0;snackCounts=d.snacks||{};updateBalance();renderSnacks();toast('🛍️ 구매 완료',`${item.icon} ${item.name} · ${item.price}P 차감`);API()?.refreshPoints?.();}
 async function eatSnack(item){const d=await rpc('sinner_yut_snack',{p_action:'eat',p_snack:item.id});points=Number(d.points)||0;snackCounts=d.snacks||{};updateBalance();renderSnacks();danceUntil=Date.now()+5000;emote='dance';showBubble(memberId(),'맛있다! 💃');sendLive(true);presenceHeartbeat();toast('😋 맛있게 먹었습니다',`${item.name} · 기분이 좋아져 춤추는 중!`);}
 async function loadRank(){const root=$('yutRankList');if(!root)return;root.replaceChildren(E('p','순위표 불러오는 중…'));try{const d=await rpc('sinner_yut_action',{p_action:'rank',p_room:null,p_arg:{}});root.replaceChildren();const rows=d.ranking||[];if(!rows.length){root.append(E('div','아직 윷놀이 기록이 없습니다. 첫 승리를 기록해 보세요.'));return;}rows.forEach((r,i)=>{const line=E('div');line.className='yut-rank-row';line.append(E('b',String(i+1).padStart(2,'0')),E('span',r.nickname),E('strong',`${r.wins}승`),E('span',`${r.played}전`));root.append(line);});}catch(e){root.replaceChildren(E('p','순위표를 불러오지 못했습니다: '+e.message));}}
