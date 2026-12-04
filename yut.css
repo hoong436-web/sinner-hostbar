@@ -1,0 +1,145 @@
+/* SINNER Yutnori / traditional market - standalone styles */
+#sinnerYutDialog{position:fixed;inset:0;margin:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;background:#2f2435;color:#4e3449;overflow:hidden;z-index:1200;font:600 14px/1.45 "NanumSquareRound","Malgun Gothic",system-ui,sans-serif}
+#sinnerYutDialog::backdrop{background:#1d1424cc;backdrop-filter:blur(3px)}
+#sinnerYutDialog *{box-sizing:border-box}
+#sinnerYutDialog button,#sinnerYutDialog input,#sinnerYutDialog select{font:inherit}
+#sinnerYutDialog button{border:2px solid #a87999;border-radius:13px;background:#fff0d9;color:#603f5b;min-height:38px;padding:8px 13px;box-shadow:0 3px 0 #845b79,inset 0 1px #fff;border-bottom-width:3px;cursor:pointer;touch-action:manipulation}
+#sinnerYutDialog button:active{transform:translateY(2px);box-shadow:0 1px 0 #845b79}
+#sinnerYutDialog button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+#sinnerYutDialog button.yut-primary{background:#79516f;color:#fff7ec;border-color:#593a58;box-shadow:0 3px 0 #493047}
+#sinnerYutDialog button.yut-secondary{background:#ead8ef}
+#sinnerYutDialog input,#sinnerYutDialog select{min-width:0;width:100%;border:2px solid #c9a6bf;border-radius:10px;padding:10px 11px;background:#fffaf5;color:#493349;outline-color:#a96d91}
+#sinnerYutDialog [hidden]{display:none!important}
+#sinnerYutDialog .yut-shell{height:100%;display:flex;flex-direction:column;min-height:0;background:linear-gradient(145deg,#35263b,#2a2133)}
+#sinnerYutDialog .yut-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#3a2a40;color:#fff1d5;border-bottom:1px solid #77526d;flex:none}
+#sinnerYutDialog .yut-brand small{display:block;font-size:10px;letter-spacing:.2em;color:#e6bd91}
+#sinnerYutDialog .yut-brand h1{font-size:clamp(20px,3vw,29px);line-height:1.1;margin:3px 0 0;letter-spacing:.04em}
+#sinnerYutDialog .yut-header-right{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#sinnerYutDialog .yut-balance{padding:8px 12px;border-radius:10px;background:#f6e3ed;color:#633d5b;font-weight:800;white-space:nowrap}
+#sinnerYutDialog .yut-toolbar{display:flex;align-items:center;gap:7px;padding:9px 14px;background:#49334b;border-bottom:1px solid #79536e;overflow-x:auto;flex:none;scrollbar-width:thin}
+#sinnerYutDialog .yut-toolbar button{white-space:nowrap;min-height:36px;padding:6px 12px}
+#sinnerYutDialog .yut-toolbar button.active{background:#d9b8e8;color:#52365f}
+#sinnerYutDialog .yut-screen{flex:1;min-height:0;overflow:auto;padding:14px}
+#sinnerYutDialog .yut-map-layout,#sinnerYutDialog .yut-room-layout,#sinnerYutDialog .yut-game-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;max-width:1500px;margin:0 auto;min-height:100%}
+#sinnerYutDialog .yut-game-inner{grid-template-columns:minmax(0,1.3fr) minmax(220px,.7fr)}
+#sinnerYutDialog .yut-map-panel{position:relative;min-width:0;min-height:420px;border:3px solid #9b6b83;border-radius:18px;background:#74513f;overflow:hidden;box-shadow:0 5px 0 #4b3346}
+#sinnerYutDialog #yutMapCanvas{display:block;width:100%;height:clamp(430px,68dvh,760px);image-rendering:pixelated;touch-action:pan-y;cursor:crosshair}
+#sinnerYutDialog .yut-speech-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#sinnerYutDialog .yut-world-bubble{position:absolute;transform:translate(-50%,-100%);max-width:min(220px,58vw);padding:7px 11px;border-radius:12px;background:#fffaf5;color:#49364e;border:1px solid #c9a8ca;box-shadow:0 2px 7px #24172a45;font:600 12px/1.35 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:center;animation:yutBubbleIn .14s ease-out}
+#sinnerYutDialog .yut-world-bubble:after{content:"";position:absolute;left:var(--tail,50%);bottom:-5px;width:9px;height:9px;background:#fffaf5;border-right:1px solid #c9a8ca;border-bottom:1px solid #c9a8ca;transform:translateX(-50%) rotate(45deg)}
+@keyframes yutBubbleIn{from{opacity:0;transform:translate(-50%,-92%) scale(.94)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+#sinnerYutDialog .yut-map-hint{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);padding:7px 10px;border-radius:10px;background:#35263bdc;color:#fff0d8;font-size:11px;pointer-events:none}
+#sinnerYutDialog .yut-map-actions{position:absolute;top:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:55%}
+#sinnerYutDialog .yut-map-actions button{font-size:12px;min-height:34px;padding:5px 10px}
+#sinnerYutDialog .yut-pad{position:absolute;left:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,42px);gap:4px;z-index:2}
+#sinnerYutDialog .yut-pad button{padding:0;min-height:42px;background:#fff0dcdd;border-color:#9e7190;box-shadow:0 2px 0 #754c6e;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}
+#sinnerYutDialog .yut-pad [data-dir="up"]{grid-area:1/2}
+#sinnerYutDialog .yut-pad [data-dir="left"]{grid-area:2/1}
+#sinnerYutDialog .yut-pad [data-dir="down"]{grid-area:2/2}
+#sinnerYutDialog .yut-pad [data-dir="right"]{grid-area:2/3}
+#sinnerYutDialog .yut-interact{position:absolute;right:12px;bottom:12px;min-width:94px;min-height:46px;background:#f5d18d!important;color:#583c4c!important}
+#sinnerYutDialog .yut-sidepanel{display:flex;flex-direction:column;min-height:0;overflow:hidden;border:2px solid #b487a4;border-radius:16px;background:#fff4ec;color:#553b55;box-shadow:0 4px 0 #79526f}
+#sinnerYutDialog .yut-sidehead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px;border-bottom:1px solid #dfc3d3;background:#f5e2e9}
+#sinnerYutDialog .yut-sidehead b{font-size:15px}
+#sinnerYutDialog .yut-chat-log{flex:1;min-height:130px;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:7px;scrollbar-width:thin}
+#sinnerYutDialog .yut-chat-line{padding:8px 10px;border-radius:11px;background:#f0e1e9;overflow-wrap:anywhere;font:500 13px/1.4 system-ui,sans-serif;color:#49364e}
+#sinnerYutDialog .yut-chat-line b{display:block;font-size:11px;color:#855a78;margin-bottom:2px}
+#sinnerYutDialog .yut-chat-form{display:flex;gap:6px;padding:9px;border-top:1px solid #e2c8d6;background:#fffaf6}
+#sinnerYutDialog .yut-chat-form input{flex:1;min-width:0;padding:9px 10px;font-size:13px}
+#sinnerYutDialog .yut-chat-form button{min-width:58px;padding:7px 10px}
+#sinnerYutDialog .yut-side-foot{padding:7px 10px;font-size:11px;color:#88677d;border-top:1px solid #ead7e1}
+#sinnerYutDialog .yut-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px;color:#fff0d9}
+#sinnerYutDialog .yut-section-title h2{margin:0;font-size:clamp(20px,3vw,27px)}
+#sinnerYutDialog .yut-section-title p{margin:3px 0 0;color:#e3c7d5;font-size:12px}
+#sinnerYutDialog .yut-card{background:#fff4ec;color:#543950;border:2px solid #b889a6;border-radius:16px;padding:14px;box-shadow:0 4px 0 #76506d;min-width:0}
+#sinnerYutDialog .yut-room-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-content:start}
+#sinnerYutDialog .yut-room-card{display:flex;flex-direction:column;gap:8px}
+#sinnerYutDialog .yut-room-card h3{margin:0;font-size:16px;overflow-wrap:anywhere}
+#sinnerYutDialog .yut-room-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:#785b75}
+#sinnerYutDialog .yut-chip{padding:4px 8px;border-radius:999px;background:#f0dce9;border:1px solid #d8b5ce}
+#sinnerYutDialog .yut-create-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+#sinnerYutDialog .yut-field{display:flex;flex-direction:column;gap:5px;min-width:0;color:#684b65;font-size:12px}
+#sinnerYutDialog .yut-field.wide{grid-column:1/-1}
+#sinnerYutDialog .yut-field label{font-weight:800}
+#sinnerYutDialog .yut-room-players{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+#sinnerYutDialog .yut-player{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #dfc6d6;border-radius:11px;background:#fffaf6;min-width:0}
+#sinnerYutDialog .yut-player .yut-avatar-dot{width:28px;height:28px;flex:none;border-radius:9px;border:2px solid #fff;box-shadow:0 1px 3px #49334955}
+#sinnerYutDialog .yut-player span{min-width:0;overflow-wrap:anywhere;font-size:12px}
+#sinnerYutDialog .yut-game-board-wrap{min-width:0;background:#f7e9dd;border:3px solid #b78a65;border-radius:16px;padding:10px;box-shadow:0 4px 0 #754e64}
+#sinnerYutDialog #yutGameCanvas{display:block;width:100%;height:auto;max-height: min(66dvh,680px);aspect-ratio:1.12;image-rendering:pixelated;touch-action:manipulation}
+#sinnerYutDialog .yut-game-info{display:flex;flex-direction:column;gap:10px;min-width:0}
+#sinnerYutDialog .yut-turn-banner{padding:11px 13px;border-radius:12px;background:#4d354d;color:#fff2d8;border:1px solid #bd91a9}
+#sinnerYutDialog .yut-turn-banner strong{display:block;font-size:17px}
+#sinnerYutDialog .yut-roll-stage{display:flex;align-items:center;justify-content:center;gap:9px;min-height:104px;padding:12px;background:#f3e1d3;border:1px solid #d4b49b;border-radius:14px}
+#sinnerYutDialog .yut-stick{width:22px;height:72px;border-radius:10px 10px 6px 6px;background:linear-gradient(90deg,#a8754d,#e5c18d 35%,#b27a4e 70%,#8d5c40);border:2px solid #79523d;box-shadow:inset 0 2px #f8e2b5,0 4px 4px #50372d44;transform:rotate(var(--tilt,0deg));transition:transform .65s cubic-bezier(.2,.8,.2,1);position:relative;overflow:hidden}
+#sinnerYutDialog .yut-stick:after{content:"";position:absolute;left:3px;right:3px;top:var(--mark-y,42%);height:9px;border-radius:50%;background:#7c4a42;opacity:var(--mark-opacity,0)}
+#sinnerYutDialog .yut-roll-stage.rolling .yut-stick{animation:yutStickTumble .65s ease-in-out infinite alternate}
+#sinnerYutDialog .yut-roll-stage.rolling .yut-stick:nth-child(2){animation-delay:.08s}#sinnerYutDialog .yut-roll-stage.rolling .yut-stick:nth-child(3){animation-delay:.16s}#sinnerYutDialog .yut-roll-stage.rolling .yut-stick:nth-child(4){animation-delay:.24s}
+@keyframes yutStickTumble{from{transform:translateY(-10px) rotate(-38deg)}to{transform:translateY(7px) rotate(44deg)}}
+#sinnerYutDialog .yut-roll-result{font-size:17px;font-weight:900;color:#633c59;text-align:center}
+#sinnerYutDialog .yut-piece-select{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#sinnerYutDialog .yut-piece-select button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:75px;padding:6px 3px;font-size:11px;white-space:normal}
+#sinnerYutDialog .yut-piece-select button.selected{background:#e4c5eb;border-color:#8b6093}
+#sinnerYutDialog .yut-piece-select button:disabled{opacity:.38}
+#sinnerYutDialog .yut-mini-pawn{width:26px;height:30px;display:block;image-rendering:pixelated}
+#sinnerYutDialog .yut-game-actions{display:flex;flex-wrap:wrap;gap:7px}
+#sinnerYutDialog .yut-game-actions button{flex:1 1 115px}
+#sinnerYutDialog .yut-game-log{padding:10px;border-radius:11px;background:#f1e4ec;color:#674b65;font-size:12px;min-height:40px}
+#sinnerYutDialog .yut-snack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+#sinnerYutDialog .yut-snack-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px}
+#sinnerYutDialog .yut-snack-art{width:100%;height:94px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(135deg,#f8e7d0,#e8c5b3);font-size:44px}
+#sinnerYutDialog .yut-snack-card h3{margin:0}
+#sinnerYutDialog .yut-snack-card p{margin:0;color:#80617a;font-size:12px}
+#sinnerYutDialog .yut-snack-card .yut-snack-buttons{display:flex;gap:6px;width:100%}
+#sinnerYutDialog .yut-snack-card .yut-snack-buttons button{flex:1;min-width:0;padding:7px 5px;font-size:12px}
+#sinnerYutDialog .yut-rank-row{display:grid;grid-template-columns:42px minmax(0,1fr) 70px 70px;gap:8px;align-items:center;padding:10px 12px;background:#fff5ee;border-bottom:1px solid #e6d0dc;color:#593e56}
+#sinnerYutDialog .yut-rank-row:first-child{border-radius:12px 12px 0 0}
+#sinnerYutDialog .yut-rank-row b{color:#9c6688}
+#sinnerYutDialog .yut-empty{padding:20px;text-align:center;border:1px dashed #c79eb7;border-radius:13px;color:#80637c;background:#fff7f0}
+#sinnerYutDialog .yut-toast{position:fixed;z-index:1500;left:50%;top:18px;transform:translateX(-50%);width:max-content;max-width:min(440px,90vw);padding:11px 16px;border:2px solid #c79db9;border-radius:14px;background:#fff5e9;color:#593c57;box-shadow:0 5px 0 #7d5674,0 12px 30px #160f1d66;text-align:center;animation:yutToast .2s ease-out}
+#sinnerYutDialog .yut-toast strong{display:block;font-size:14px}
+#sinnerYutDialog .yut-toast span{display:block;font-size:12px;margin-top:2px}
+@keyframes yutToast{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+#sinnerYutDialog .yut-mini-map{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:16px;background:#1e1427cc}
+#sinnerYutDialog .yut-mini-map-inner{width:min(1100px,96vw);max-height:90dvh;overflow:auto;padding:14px;border-radius:18px;background:#fff4e9;color:#593c57;border:2px solid #b68aa4}
+#sinnerYutDialog .yut-mini-map-inner canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#sinnerYutDialog .yut-mini-map-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#sinnerYutDialog .yut-team-label{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:#f2e0e8;font-size:11px}
+#sinnerYutDialog .yut-team-label i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#sinnerYutDialog .yut-small-muted{font-size:11px;color:#94738b}
+@media(max-width:850px){
+ #sinnerYutDialog .yut-screen{padding:9px}
+ #sinnerYutDialog .yut-map-layout,#sinnerYutDialog .yut-room-layout,#sinnerYutDialog .yut-game-layout{grid-template-columns:minmax(0,1fr);gap:9px}
+ #sinnerYutDialog .yut-game-inner{grid-template-columns:minmax(0,1fr)}
+ #sinnerYutDialog #yutMapCanvas{height:clamp(340px,48dvh,520px)}
+ #sinnerYutDialog .yut-sidepanel{max-height:31dvh;min-height:190px}
+ #sinnerYutDialog .yut-chat-log{min-height:85px}
+ #sinnerYutDialog .yut-game-layout .yut-sidepanel{max-height:26dvh}
+ #sinnerYutDialog #yutGameCanvas{max-height:52dvh}
+ #sinnerYutDialog .yut-header{padding:9px 10px}
+ #sinnerYutDialog .yut-toolbar{padding:7px 8px}
+ #sinnerYutDialog .yut-header-right{gap:5px}
+ #sinnerYutDialog .yut-balance{font-size:11px;padding:6px 8px}
+ #sinnerYutDialog .yut-header-right button{min-height:34px;padding:5px 9px;font-size:12px}
+}
+@media(max-width:520px){
+ #sinnerYutDialog .yut-brand small{font-size:8px}
+ #sinnerYutDialog .yut-brand h1{font-size:20px}
+ #sinnerYutDialog .yut-header{align-items:flex-start}
+ #sinnerYutDialog .yut-header-right{max-width:58%}
+ #sinnerYutDialog .yut-balance{white-space:normal;text-align:center}
+ #sinnerYutDialog .yut-map-panel{min-height:0}
+ #sinnerYutDialog #yutMapCanvas{height:clamp(320px,47dvh,430px)}
+ #sinnerYutDialog .yut-pad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,39px);left:8px;bottom:8px}
+ #sinnerYutDialog .yut-pad button{min-height:39px}
+ #sinnerYutDialog .yut-interact{right:8px;bottom:8px;min-height:42px;min-width:82px}
+ #sinnerYutDialog .yut-map-actions{top:8px;right:8px;max-width:64%}
+ #sinnerYutDialog .yut-map-actions button{font-size:10px;padding:4px 7px;min-height:31px}
+ #sinnerYutDialog .yut-map-hint{left:8px;top:8px;font-size:10px;max-width:44%}
+ #sinnerYutDialog .yut-create-form{grid-template-columns:1fr}
+ #sinnerYutDialog .yut-field.wide{grid-column:auto}
+ #sinnerYutDialog .yut-piece-select{gap:4px}
+ #sinnerYutDialog .yut-piece-select button{font-size:10px;min-height:67px}
+ #sinnerYutDialog .yut-rank-row{grid-template-columns:28px minmax(0,1fr) 55px 55px;font-size:11px;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){#sinnerYutDialog *,#sinnerYutDialog *:before,#sinnerYutDialog *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
