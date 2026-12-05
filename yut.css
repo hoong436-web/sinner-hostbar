@@ -266,3 +266,30 @@
 }
 @media(max-width:800px){#sinnerYutDialog .yut-left{grid-row:2}#sinnerYutDialog .yut-right{grid-row:3}#sinnerYutDialog .yut-center{height:clamp(275px,43dvh,470px)}#sinnerYutDialog .yut-chat-collapsed .yut-left{grid-template-columns:1fr}#sinnerYutDialog .yut-chat-collapsed .yut-pad{justify-self:center}}
 #sinnerYutDialog .yut-right .yut-toolbar [data-yut-screen=snacks]{display:none!important}
+
+/* YUT25: preserve the left chat panel and input in all viewport sizes. */
+#sinnerYutDialog #yutMapChatSlot{min-width:0;align-items:stretch}
+#sinnerYutDialog #yutChatWrap{min-width:0;display:flex;flex-direction:column}
+#sinnerYutDialog #yutChatWrap .yut-sidehead,#sinnerYutDialog #yutChatWrap .yut-chat-form,#sinnerYutDialog #yutChatWrap .yut-side-foot{flex-shrink:0}
+#sinnerYutDialog #yutChatWrap .yut-chat-log{min-height:0;flex:1 1 auto}
+#sinnerYutDialog #yutChatWrap .yut-chat-form input{width:0;flex:1 1 0}
+#sinnerYutDialog .yut-chat-empty{padding:10px 4px;color:inherit;opacity:.75;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#sinnerYutDialog #yutMapChatSlot .yut-side-foot{color:#e2c6d8;background:#392d42;border-color:#76536e}
+@media(max-width:800px){#sinnerYutDialog #yutMapChatSlot{height:clamp(185px,28dvh,250px)}#sinnerYutDialog #yutMapChatSlot .yut-sidehead{padding:6px 8px;flex-wrap:wrap;gap:3px}#sinnerYutDialog #yutMapChatSlot .yut-side-foot{font-size:10px;padding:4px 6px}#sinnerYutDialog #yutMapChatSlot .yut-chat-log{padding:6px}#sinnerYutDialog #yutMapChatSlot .yut-chat-form button{min-width:38px;padding:4px}}
+/* 25: visible, persistent chat and direct pawn controls */
+#sinnerYutDialog #yutMapChatSlot{display:flex;flex:1 1 0;min-height:150px;width:100%}
+#sinnerYutDialog #yutChatWrap{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;flex:1 1 auto;min-height:150px;max-height:none;width:100%;overflow:hidden}
+#sinnerYutDialog #yutChatForm{display:flex!important;position:static!important;flex:0 0 auto;min-height:48px}
+#sinnerYutDialog #yutChatInput{display:block!important;visibility:visible!important;min-width:0;min-height:36px}
+#sinnerYutDialog #yutChatLog{display:flex!important;overflow-y:auto;flex:1 1 0;min-height:45px}
+#sinnerYutDialog #yutRoomsChatSlot,#sinnerYutDialog #yutGameChatSlot{display:flex;min-width:0;min-height:230px;align-self:start;position:sticky;top:0;height:calc(100dvh - 150px)}
+#sinnerYutDialog .yut-board-hint,#sinnerYutDialog .yut-move-instruction{padding:9px 12px;background:#fff0c9;color:#523d32;border:1px solid #c5a16a;border-radius:9px;font-weight:800;margin-bottom:6px}
+#sinnerYutDialog #yutGameCanvas{aspect-ratio:720/760;width:100%;height:auto;max-height:none;object-fit:contain}
+#sinnerYutDialog .yut-game-board-wrap{align-self:start}
+#sinnerYutDialog .yut-game-inner{min-height:0}
+@media(max-width:800px){#sinnerYutDialog #yutMapChatSlot{height:clamp(185px,28dvh,250px);min-height:185px}#sinnerYutDialog .yut-chat-collapsed #yutMapChatSlot{display:none}#sinnerYutDialog #yutRoomsChatSlot,#sinnerYutDialog #yutGameChatSlot{position:static;height:240px}#sinnerYutDialog #yutGameCanvas{max-height:none}#sinnerYutDialog .yut-board-hint{font-size:12px}}
+
+/* Keep all playable pawns, including the home row, in view on desktop. */
+#sinnerYutDialog .yut-throw-button{display:block;width:100%;margin:0 0 7px;min-height:44px;font-weight:800}
+#sinnerYutDialog #yutGameCanvas{display:block;margin:0 auto;touch-action:manipulation}
+@media(min-width:801px){#sinnerYutDialog #yutGameCanvas{width:min(100%,max(260px,calc(94.7dvh - 385px)));height:auto;max-height:none}#sinnerYutDialog .yut-game-board-wrap{padding:8px}#sinnerYutDialog #yutGameMain>.yut-card{padding:8px}#sinnerYutDialog #yutGameMain .yut-room-players{margin-top:4px}}
