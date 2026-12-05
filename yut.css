@@ -293,3 +293,8 @@
 #sinnerYutDialog .yut-throw-button{display:block;width:100%;margin:0 0 7px;min-height:44px;font-weight:800}
 #sinnerYutDialog #yutGameCanvas{display:block;margin:0 auto;touch-action:manipulation}
 @media(min-width:801px){#sinnerYutDialog #yutGameCanvas{width:min(100%,max(260px,calc(94.7dvh - 385px)));height:auto;max-height:none}#sinnerYutDialog .yut-game-board-wrap{padding:8px}#sinnerYutDialog #yutGameMain>.yut-card{padding:8px}#sinnerYutDialog #yutGameMain .yut-room-players{margin-top:4px}}
+
+/* YUT27: prominent recovery action for stale room membership */
+#sinnerYutDialog .yut-room-head-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+#sinnerYutDialog #yutLeaveMyRoom{border-color:#b87978;background:#f9e1d7;color:#713d43;font-weight:800}
+@media(max-width:520px){#sinnerYutDialog .yut-room-head-actions{width:100%;justify-content:stretch}#sinnerYutDialog .yut-room-head-actions button{flex:1;min-width:0;font-size:12px;padding:6px 8px}}
