@@ -182,3 +182,19 @@
 }
 
 #sinnerYutDialog .yut-shell{position:relative}
+
+
+/* SINNER YUT21: actual seat controls, NPC opponent panel and entry-fee clarity */
+#sinnerYutDialog .yut-seat-actions{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:13px;background:#f4e4d2;border:1px solid #d4b38c}
+#sinnerYutDialog .yut-seat-hint{font-size:12px;color:#765d4c}
+#sinnerYutDialog .yut-fee-note{padding:8px 10px;border-radius:10px;background:#fff5e8;color:#775d49;margin:0 0 12px;line-height:1.5}
+#sinnerYutDialog .yut-npc-card{margin:12px 0 16px;background:linear-gradient(140deg,#fff5e8,#f0dfc8);border-color:#b98c62}
+#sinnerYutDialog .yut-npc-card>p{font-size:12px;color:#795d4c;margin:5px 0 10px}
+#sinnerYutDialog .yut-npc-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,auto);align-items:end;gap:10px;margin-bottom:10px}
+#sinnerYutDialog .yut-npc-prize{padding:10px 12px;border-radius:10px;background:#e6d0b1;color:#5f4539;font-size:12px;font-weight:800;text-align:center}
+#sinnerYutDialog .yut-npc-card>.yut-primary{width:100%;min-height:44px}
+@media(max-width:520px){
+ #sinnerYutDialog .yut-seat-actions{align-items:flex-start;flex-direction:column}
+ #sinnerYutDialog .yut-npc-form{grid-template-columns:1fr}
+ #sinnerYutDialog .yut-npc-prize{text-align:left}
+}
