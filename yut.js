@@ -71,6 +71,28 @@ const seatSpots=[
 async function rpc(name,args){const a=API();if(!a?.rpc)throw new Error('온라인 서버 연결을 확인해 주세요.');const result=await a.rpc(name,args);if(result?.error)throw result.error;return result?.data!==undefined?result.data:result}
 function memberId(){return API()?.id||''}
 function appearance(){try{return {...p}}catch{return {hair:0,skin:0,top:0,bottom:0,shoe:0,dir:0}}}
+// 개인전은 참가자별 4색, 팀전은 팀별 2색을 사용한다.
+const YUT_PLAYER_PALETTE=[
+ {name:'진홍',hex:'#b94f65'},
+ {name:'청람',hex:'#397c9b'},
+ {name:'솔잎',hex:'#63854b'},
+ {name:'자주',hex:'#9465a8'}
+];
+const YUT_TEAM_PALETTE=YUT_PLAYER_PALETTE.slice(0,2);
+function validYutColor(value){return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:null;}
+function yutPaletteForRoom(room){return room?.game_mode==='solo'?YUT_PLAYER_PALETTE:YUT_TEAM_PALETTE;}
+function yutPlayerColorInfo(room,player,index,game=room?.game){
+ const teams=Array.isArray(game?.teams)?game.teams:[];
+ const team=teams.find(t=>String(t.id)===String(player?.team_id));
+ let teamIndex=team?teams.indexOf(team):(room?.game_mode==='solo'?Math.max(0,(Number(player?.seat)||index+1)-1):(String(player?.team_id)==='team-2'?1:index%2));
+ const palette=yutPaletteForRoom(room);
+ const fallback=palette[((teamIndex%palette.length)+palette.length)%palette.length];
+ return {name:fallback.name,hex:validYutColor(team?.color)||fallback.hex,teamName:room?.game_mode==='solo'?'개인전':(team?.name||(teamIndex%2===0?'A팀':'B팀'))};
+}
+function normalizeYutGameColors(room,rawGame){
+ const palette=yutPaletteForRoom(room);
+ return {...(rawGame||{}),teams:(rawGame?.teams||[]).map((team,index)=>({...team,color:validYutColor(team.color)||palette[index%palette.length].hex}))};
+}
 function createUI(){
  if(dlg)return;
  dlg=document.createElement('dialog');dlg.id='sinnerYutDialog';
@@ -182,7 +204,7 @@ function drawBoardGraphic(ctx,x,y,w,h,game=null,showPieces=true){
  ctx.fillStyle='#f5e4c6';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText('출발 · 완주',150,597);if(playable){ctx.fillStyle='#e7d0aa';ctx.fillRect(0,600,700,140);ctx.fillStyle='#533e38';ctx.font='bold 15px system-ui';ctx.fillText('출발 대기 중인 말',350,621);}
  if(showPieces&&game?.teams){const occupied=new Map();for(const team of game.teams){for(const piece of team.pieces||[]){if(piece.done)continue;const trail=piece.trail||[];const node=trail.length?Number(trail[trail.length-1]):-1;const key=node<0?'home:'+team.id:String(node);if(!occupied.has(key))occupied.set(key,[]);occupied.get(key).push({team,piece,node});}}
   for(const [key,list] of occupied){const node=list[0].node;let bx,by;if(node<0){const ti=game.teams.indexOf(list[0].team),width=700/game.teams.length;bx=playable?(ti+.5)*width:70+ti*155;by=playable?680:555;if(playable){ctx.fillStyle=list[0].team.color;ctx.fillRect(ti*width+5,630,width-10,4);ctx.fillStyle='#533e38';ctx.font='bold 14px system-ui';ctx.fillText(String(list[0].team.name||'팀').slice(0,12),bx,650);}}else{const [px,py]=nodeXY[node];bx=px+50;by=py+25;}list.forEach((o,i)=>{const home=playable&&node<0;const ox=home?(i-1.5)*Math.min(32,150/game.teams.length):(i%3)*17-(Math.min(2,list.length-1)*8),oy=home?15:Math.floor(i/3)*18;drawPawn(ctx,bx+ox,by+oy,o.team.color,o.piece.id,home?1.2:1.05);if(playable){ctx.fillStyle=home?'#533e38':'#fff3d6';ctx.font='bold 12px system-ui';ctx.fillText(String(o.piece.id+1),bx+ox,by+oy+19);pawnHits.push({x:(bx+ox)*sx,y:(by+oy-12)*sy,team:o.team.id,id:o.piece.id});}});}
-  for(const team of game.teams){const done=(team.pieces||[]).filter(p=>p.done).length;if(done){ctx.fillStyle=team.color;ctx.fillRect(team.id==='team-1'?30:580,42,done*18,9);}}
+  const teamCount=Math.max(1,game.teams.length),slotWidth=650/teamCount;game.teams.forEach((team,index)=>{const done=(team.pieces||[]).filter(p=>p.done).length,bx=25+index*slotWidth,bw=slotWidth-12;ctx.textAlign='center';ctx.font='bold 10px system-ui';ctx.fillStyle='#f5e4c6';ctx.fillText(String(team.name||`팀 ${index+1}`).slice(0,12),bx+bw/2,34);ctx.fillStyle='#6d594b';ctx.fillRect(bx,40,bw,9);ctx.fillStyle=team.color;ctx.fillRect(bx,40,bw*(done/4),9);});
  }
  ctx.restore();
 }
@@ -317,8 +339,8 @@ async function leaveMyRoom(){if(currentRoom?.phase==='playing'&&!spectator&&!con
 async function leaveRoom(){if(!currentRoom)return;const wasNpc=!!currentRoom.is_npc,wasSpectator=spectator;if(currentRoom.phase==='playing'&&!wasSpectator&&!confirm('경기 중 나가면 기권 처리됩니다. 방에서 나갈까요?'))return;if(!wasSpectator){await rpc('sinner_yut_leave_any',{});API()?.refreshPoints?.();}currentRoom=null;spectator=false;selectedPiece=null;lastRoomStamp='';npcBusy=false;setScreen(wasNpc?'map':'rooms');if(wasNpc)toast('NPC 대전 종료','참가비 10P는 반환되지 않습니다.');else if(!wasSpectator)toast('방 나가기','현재 방에서 나왔습니다. 진행 중이었다면 기권 처리됩니다.');}
 
 function updateTurnTimer(){const el=$('yutTurnTimer');if(!el||!currentRoom?.game?.turn_started_at)return;const elapsed=Math.max(0,Math.floor((Date.now()-Date.parse(currentRoom.game.turn_started_at))/1000));el.textContent=`차례 제한 45초 · 남은 ${Math.max(0,45-elapsed)}초`; }
-function renderGame(){const root=$('yutGameMain');if(!root||!currentRoom)return;root.replaceChildren();const r=currentRoom,players=r.players||[],me=memberId(),myPlayer=players.find(p=>p.id===me),isPlayer=!!myPlayer&&!spectator,isHost=r.host_id===me,game=r.game||{},isNpc=!!r.is_npc,npcTurn=isNpc&&Number(game.turn_index)===1;const top=E('div');top.className='yut-section-title';const info=E('div');info.append(E('h2',r.name));info.append(E('p',isNpc?`NPC 대전 · 참가비 10P · 승리 보상 20P`:`${r.game_mode==='solo'?'개인전':'팀전'} · ${r.capacity}명 방 · 참가비 ${r.entry_fee??10}P / 1인 · 승리 보상 ${r.reward_points}P`));top.append(info,B('← 방 목록',leaveRoom));root.append(top);
- const roster=E('div');roster.className='yut-card';roster.append(E('b',`참가자 ${players.length}/${r.capacity}명`));const rosterGrid=E('div');rosterGrid.className='yut-room-players';for(const p0 of players){const pbox=E('div');pbox.className='yut-player';const dot=E('i');dot.className='yut-avatar-dot';const color=p0.team_id==='team-2'?'#397c9b':'#b94f65';dot.style.background=color;pbox.append(dot,E('span',p0.nickname+(p0.id===me?' · 나':'')+(p0.is_npc?' · NPC':(p0.ready?' · 준비':' · 대기'))));rosterGrid.append(pbox);}roster.append(rosterGrid);root.append(roster);
+function renderGame(){const root=$('yutGameMain');if(!root||!currentRoom)return;root.replaceChildren();const r=currentRoom,players=r.players||[],me=memberId(),myPlayer=players.find(p=>p.id===me),isPlayer=!!myPlayer&&!spectator,isHost=r.host_id===me,game=normalizeYutGameColors(r,r.game||{}),isNpc=!!r.is_npc,npcTurn=isNpc&&Number(game.turn_index)===1;const top=E('div');top.className='yut-section-title';const info=E('div');info.append(E('h2',r.name));info.append(E('p',isNpc?`NPC 대전 · 참가비 10P · 승리 보상 20P`:`${r.game_mode==='solo'?'개인전':'팀전'} · ${r.capacity}명 방 · 참가비 ${r.entry_fee??10}P / 1인 · 승리 보상 ${r.reward_points}P`));top.append(info,B('← 방 목록',leaveRoom));root.append(top);
+ const roster=E('div');roster.className='yut-card';roster.append(E('b',`참가자 ${players.length}/${r.capacity}명`));const colorNote=E('p',r.game_mode==='solo'?'개인전 · 참가자마다 서로 다른 말 색상':'팀전 · 같은 팀은 같은 말 색상');colorNote.className='yut-color-note';roster.append(colorNote);const rosterGrid=E('div');rosterGrid.className='yut-room-players';players.forEach((p0,playerIndex)=>{const pbox=E('div');pbox.className='yut-player';if(p0.id===me)pbox.classList.add('is-me');const dot=E('i');dot.className='yut-avatar-dot';const ci=yutPlayerColorInfo(r,p0,playerIndex,game);dot.style.background=ci.hex;dot.title=`${ci.teamName} · ${ci.name}색 말`;dot.setAttribute('aria-label',`${ci.teamName} ${ci.name}색 말`);const meta=E('div');meta.className='yut-player-meta';meta.append(E('span',p0.nickname+(p0.id===me?' · 나':'')+(p0.is_npc?' · NPC':(p0.ready?' · 준비':' · 대기'))),E('small',`${ci.teamName} · ${ci.name}색`));pbox.append(dot,meta);rosterGrid.append(pbox);});roster.append(rosterGrid);root.append(roster);
  if(r.phase==='waiting'){
    const waiting=E('div');waiting.className='yut-card';waiting.style.marginTop='12px';waiting.append(E('h3','게임 준비'));waiting.append(E('p','참가자는 준비 버튼을 눌러 주세요. 모든 참가자가 준비하면 방장이 시작할 수 있습니다.'));
    const readyBtn=B(myPlayer?.ready?'준비 취소':'준비하기',readyToggle,'yut-primary');readyBtn.disabled=!isPlayer;waiting.append(readyBtn);

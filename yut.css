@@ -298,3 +298,13 @@
 #sinnerYutDialog .yut-room-head-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 #sinnerYutDialog #yutLeaveMyRoom{border-color:#b87978;background:#f9e1d7;color:#713d43;font-weight:800}
 @media(max-width:520px){#sinnerYutDialog .yut-room-head-actions{width:100%;justify-content:stretch}#sinnerYutDialog .yut-room-head-actions button{flex:1;min-width:0;font-size:12px;padding:6px 8px}}
+
+/* YUT28: clear player/team pawn-color legend for solo and team rooms. */
+#sinnerYutDialog .yut-color-note{margin:5px 0 0;color:#765b70;font-size:12px;font-weight:700}
+#sinnerYutDialog .yut-player{gap:9px}
+#sinnerYutDialog .yut-player.is-me{outline:2px solid #b98a54;outline-offset:1px}
+#sinnerYutDialog .yut-player-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+#sinnerYutDialog .yut-player-meta span{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:700;color:#553b55}
+#sinnerYutDialog .yut-player-meta small{font-size:10px;color:#8b6b80;line-height:1.2}
+#sinnerYutDialog .yut-player .yut-avatar-dot{border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #6d5267,0 1px 3px #49334955}
+@media(max-width:520px){#sinnerYutDialog .yut-player{padding:6px;gap:6px}#sinnerYutDialog .yut-player-meta span{font-size:11px}#sinnerYutDialog .yut-player-meta small{font-size:9px}}
