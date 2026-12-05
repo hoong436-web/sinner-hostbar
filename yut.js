@@ -1,12 +1,14 @@
 (()=>{
 'use strict';
 const API=()=>window.sinnerClubAPI;
-const W=1200,H=900;
+const W=1800,H=1300;
 const $=(id)=>dlg?.querySelector('#'+id);
 const E=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n};
 const B=(text,fn,cls='')=>{const b=E('button',text);b.type='button';if(cls)b.className=cls;b.addEventListener('click',()=>Promise.resolve().then(fn).catch(e=>toast('안내',e.message||String(e))));return b};
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const snacks=[
+ {id:'fan',name:'부채',price:15,icon:'🪭',desc:'손에 들고 부채질하기'},
+ {id:'lantern',name:'초롱',price:20,icon:'🏮',desc:'장터를 밝히는 초롱'},
  {id:'yeot',name:'전통 엿',price:5,icon:'🍬',desc:'달콤하고 쫀득한 장터 간식'},
  {id:'sikhye',name:'식혜',price:10,icon:'🥤',desc:'시원하고 달콤한 전통 음료'},
  {id:'yakgwa',name:'약과',price:15,icon:'🍯',desc:'꿀향 가득한 전통 과자'},
@@ -23,26 +25,28 @@ const nodeXY={
 };
 const outerPath=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,0];
 let dlg=null,active=false,screen='map',chatKey='lobby',chatRows=[],lastChatStamp='',seenChat=new Set(),bubbles=new Map();
-let pos={x:600,y:835,dir:0},target=null,keys=new Set(),peers=new Map(),camera={x:0,y:0,scale:1,offsetX:0,offsetY:0},worldCanvas=null,mapFrame=0,lastFrame=0,presenceTimer=null,chatTimer=null,roomTimer=null,frameTimer=null,motionLink=null;
+let pos={x:900,y:1190,dir:0},target=null,keys=new Set(),peers=new Map(),camera={x:0,y:0,scale:1,offsetX:0,offsetY:0},worldCanvas=null,mapFrame=0,lastFrame=0,presenceTimer=null,chatTimer=null,roomTimer=null,frameTimer=null,motionLink=null;
 let currentRoom=null,spectator=false,roomList=[],points=0,snackCounts={},selectedPiece=null,selectedBranch='outer',lastRoomStamp='',lastRollKey='',rollingUntil=0,danceUntil=0,emote='';
 let toastTimer=null,miniMapOpen=false,serial=0,snackServiceReady=false,seatLobbySpot=null,sittingAt=null,npcBusy=false;
 const npcs=[
- {id:'yeot',x:190,y:355,name:'엿장수',role:'간식 상인',hair:3,skin:1,kind:'snack'},
- {id:'sikhye',x:1010,y:355,name:'식혜 아낙',role:'음료 상인',hair:10,skin:0,kind:'snack'},
- {id:'board',x:600,y:350,name:'윷놀이 접수처',role:'대전 마당',hair:7,skin:2,kind:'board'},
- {id:'master',x:600,y:285,name:'윷놀이 사범',role:'NPC 대전 상대',hair:5,skin:3,kind:'npc_yut'},
- {id:'guide',x:600,y:850,name:'장터 안내',role:'안내',hair:2,skin:1,kind:'guide'}
+ {id:'goods',x:300,y:850,name:'잡화상 청년',hair:5,skin:1,kind:'snack'},
+ {id:'food',x:1500,y:850,name:'간식집 아가씨',hair:8,skin:0,kind:'snack'},
+ {id:'yeot',x:300,y:355,name:'엿장수',role:'간식 상인',hair:3,skin:1,kind:'snack'},
+ {id:'sikhye',x:1500,y:355,name:'식혜 아낙',role:'음료 상인',hair:10,skin:0,kind:'snack'},
+ {id:'board',x:900,y:570,name:'윷놀이 접수처',role:'대전 마당',hair:7,skin:2,kind:'board'},
+ {id:'master',x:900,y:470,name:'윷놀이 사범',role:'NPC 대전 상대',hair:5,skin:3,kind:'npc_yut'},
+ {id:'guide',x:900,y:1100,name:'장터 안내',role:'안내',hair:2,skin:1,kind:'guide'}
 ];
 const guests=[
- {name:'복실 · 손님',x:470,y:805,hair:4,skin:2,phase:0},
- {name:'달래 · 손님',x:735,y:805,hair:8,skin:0,phase:2.1},
- {name:'칠복 · 손님',x:600,y:340,hair:5,skin:3,phase:4.2}
+ {name:'복실 · 손님',x:720,y:1120,hair:4,skin:2,phase:0},
+ {name:'달래 · 손님',x:1080,y:1120,hair:8,skin:0,phase:2.1},
+ {name:'칠복 · 손님',x:900,y:390,hair:5,skin:3,phase:4.2}
 ];
 const seatSpots=[
- {id:'two',name:'2인 사랑방',x:300,y:525,capacity:2,mode:'solo',desc:'둘이 마주 앉아 즐기는 윷놀이'},
- {id:'three',name:'3인 모임상',x:900,y:525,capacity:3,mode:'solo',desc:'세 명이 함께하는 윷놀이'},
- {id:'four',name:'4인 윷판',x:300,y:755,capacity:4,mode:'solo',desc:'네 명이 둘러앉는 윷놀이'},
- {id:'grand',name:'대형 장터마당',x:900,y:755,capacity:16,mode:'team',desc:'10~16명이 함께하는 대규모 팀전'}
+ {id:'two',name:'2인 사랑방',x:570,y:650,capacity:2,mode:'solo',desc:'둘이 마주 앉아 즐기는 윷놀이'},
+ {id:'three',name:'3인 모임상',x:1230,y:650,capacity:3,mode:'solo',desc:'세 명이 함께하는 윷놀이'},
+ {id:'four',name:'4인 윷판',x:570,y:1000,capacity:4,mode:'solo',desc:'네 명이 둘러앉는 윷놀이'},
+ {id:'grand',name:'대형 장터마당',x:1230,y:1000,capacity:16,mode:'team',desc:'10~16명이 함께하는 대규모 팀전'}
 ];
 async function rpc(name,args){const a=API();if(!a?.rpc)throw new Error('온라인 서버 연결을 확인해 주세요.');const result=await a.rpc(name,args);if(result?.error)throw result.error;return result?.data!==undefined?result.data:result}
 function memberId(){return API()?.id||''}
@@ -84,16 +88,16 @@ function createUI(){
 function toast(title,body=''){if(!dlg)return;const slot=$('yutToastSlot');if(!slot)return;slot.replaceChildren();const box=E('div');box.className='yut-toast';box.append(E('strong',title),E('span',body));slot.append(box);clearTimeout(toastTimer);toastTimer=setTimeout(()=>box.remove(),2400);beep()}
 function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(880,c.currentTime);o.frequency.exponentialRampToValueAtTime(1320,c.currentTime+.09);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.07,c.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.22);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.23);o.onended=()=>c.close()}catch{}}
 function updateCapacityOptions(){const mode=$('yutGameMode')?.value||'team',sel=$('yutCapacity');if(!sel)return;const old=Number(sel.value)||4;sel.replaceChildren();const max=mode==='solo'?4:16;for(let n=2;n<=max;n++){const o=E('option',n+'명');o.value=String(n);sel.append(o)}sel.value=String(Math.min(max,Math.max(2,old)));}
-function setScreen(next){if(!dlg)return;if($('yutSeatOverlay'))closeSeatLobby();screen=next;for(const id of ['Map','Rooms','Game','Snack','Rank'])$('yut'+id+'Screen').hidden=next!==id.toLowerCase();dlg.querySelectorAll('[data-yut-screen]').forEach(b=>b.classList.toggle('active',b.dataset.yutScreen===next));const chat=$('yutChatWrap');if(next==='map'){$('yutMapChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='rooms'){$('yutRoomsChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='game'){$('yutGameChatSlot').append(chat);setChatRoom(currentRoom?'game:'+currentRoom.id:'lobby','윷놀이 경기 채팅')}else{chat.remove();}
+function setScreen(next){if(!dlg)return;if($('yutSeatOverlay'))closeSeatLobby();screen=next;for(const id of ['Map','Rooms','Game','Snack','Rank'])$('yut'+id+'Screen').hidden=next!==(id==='Snack'?'snacks':id.toLowerCase());dlg.querySelectorAll('[data-yut-screen]').forEach(b=>b.classList.toggle('active',b.dataset.yutScreen===next));const chat=$('yutChatWrap');if(next==='map'){$('yutMapChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='rooms'){$('yutRoomsChatSlot').append(chat);setChatRoom('lobby','장터 채팅')}else if(next==='game'){$('yutGameChatSlot').append(chat);setChatRoom(currentRoom?'game:'+currentRoom.id:'lobby','윷놀이 경기 채팅')}else{chat.remove();}
  if(next==='map'){resizeMap();drawMap();}if(next==='rooms')refreshRooms();if(next==='game')renderGame();if(next==='snacks')loadSnacks();if(next==='rank')loadRank();}
-async function open(){if(!API()?.id){alert('로그인 후 이용해 주세요.');return}createUI();if(active)return;active=true;serial++;pos={x:600,y:835,dir:0};target=null;keys.clear();peers.clear();bubbles.clear();currentRoom=null;spectator=false;selectedPiece=null;selectedBranch='outer';lastChatStamp='';seenChat.clear();chatKey='lobby';dlg.showModal();setScreen('map');await loadSnacks(false);startLive();clearInterval(presenceTimer);presenceTimer=setInterval(presenceHeartbeat,2500);clearInterval(chatTimer);chatTimer=setInterval(()=>loadChat(false),1800);clearInterval(roomTimer);roomTimer=setInterval(()=>{if(active&&screen==='rooms')refreshRooms();if(active&&screen==='game')refreshRoom(false)},1600);cancelAnimationFrame(frameTimer);lastFrame=0;frameTimer=requestAnimationFrame(frame);await presenceHeartbeat();await loadChat(true);}
-async function close(){if(!active)return;const closingRoom=currentRoom;active=false;serial++;clearInterval(presenceTimer);clearInterval(chatTimer);clearInterval(roomTimer);cancelAnimationFrame(frameTimer);keys.clear();target=null;sittingAt=null;npcBusy=false;motionLink?.close();motionLink=null;if(closingRoom&&(closingRoom.is_npc||closingRoom.phase!=='playing')&&!spectator){try{await rpc('sinner_yut_action',{p_action:'leave',p_room:closingRoom.id,p_arg:{}})}catch{}}currentRoom=null;try{await rpc('sinner_yut_presence',{p_action:'leave',p_x:pos.x,p_y:pos.y,p_direction:pos.dir,p_appearance:{},p_emote:null})}catch{}if(miniMapOpen)closeMiniMap();if(dlg?.open)dlg.close();}
+async function open(){if(!API()?.id){alert('로그인 후 이용해 주세요.');return}createUI();if(active)return;active=true;serial++;pos={x:900,y:1190,dir:0};target=null;keys.clear();peers.clear();bubbles.clear();currentRoom=null;spectator=false;selectedPiece=null;selectedBranch='outer';lastChatStamp='';seenChat.clear();chatKey='lobby';dlg.showModal();setScreen('map');loadSnacks(false);startLive();clearInterval(presenceTimer);presenceTimer=setInterval(presenceHeartbeat,2500);clearInterval(chatTimer);chatTimer=setInterval(()=>loadChat(false),1800);clearInterval(roomTimer);roomTimer=setInterval(()=>{if(active&&screen==='rooms')refreshRooms();if(active&&screen==='game')refreshRoom(true)},1600);cancelAnimationFrame(frameTimer);lastFrame=0;frameTimer=requestAnimationFrame(frame);await presenceHeartbeat();await loadChat(true);}
+async function close(){if(!active)return;const closingRoom=currentRoom;active=false;serial++;$('yutMerchant')?.remove();if(dlg?.open)dlg.close();clearInterval(presenceTimer);clearInterval(chatTimer);clearInterval(roomTimer);cancelAnimationFrame(frameTimer);keys.clear();target=null;sittingAt=null;npcBusy=false;motionLink?.close();motionLink=null;if(closingRoom&&(closingRoom.is_npc||closingRoom.phase!=='playing')&&!spectator){try{await rpc('sinner_yut_action',{p_action:'leave',p_room:closingRoom.id,p_arg:{}})}catch{}}currentRoom=null;try{await rpc('sinner_yut_presence',{p_action:'leave',p_x:pos.x,p_y:pos.y,p_direction:pos.dir,p_appearance:{},p_emote:null})}catch{}if(miniMapOpen)closeMiniMap();if(dlg?.open)dlg.close();}
 function startLive(){motionLink?.close();motionLink=null;const a=API();if(a?.clubMotionLink){motionLink=a.clubMotionLink(data=>{if(!active||data?.room!=='yut')return;if(data.user&&data.user.id!==memberId())acceptPeer(data.user,true);if(data.chat?.id&&data.chat.id!==memberId())showBubble(data.chat.id,data.chat.text,Date.now());});}}
 function acceptPeer(u,live=false){if(!u||!u.id||u.id===memberId()||!Number.isFinite(Number(u.x))||!Number.isFinite(Number(u.y)))return;let v=peers.get(u.id),now=performance.now();if(!v){v={...u,x:Number(u.x),y:Number(u.y),tx:Number(u.x),ty:Number(u.y),seen:now,liveAt:live?now:-Infinity};peers.set(u.id,v)}else{const x=v.x,y=v.y;Object.assign(v,u,{tx:Number(u.x),ty:Number(u.y),seen:now,liveAt:live?now:v.liveAt});if(Math.hypot(x-Number(u.x),y-Number(u.y))<260){v.x=x;v.y=y}}}
 function showBubble(id,text){if(!id||!text)return;bubbles.set(String(id),{text:String(text).slice(0,100),until:Date.now()+3000});}
-function sendLive(force=false){if(!motionLink)return;const payload={room:'yut',user:{id:memberId(),nickname:localName(),x:pos.x,y:pos.y,dir:pos.dir,walking:keys.size>0,appearance:{...appearance(),sitting:!!sittingAt,seat:sittingAt},emote:Date.now()<danceUntil?'dance':null,emote_until:danceUntil}};motionLink.send(payload)}
+function sendLive(force=false){if(!motionLink)return;const payload={room:'yut',user:{id:memberId(),nickname:localName(),x:pos.x,y:pos.y,dir:pos.dir,walking:keys.size>0,appearance:{...appearance(),sitting:!!sittingAt,seat:sittingAt,heldItem:heldItem?.icon||null},emote:Date.now()<danceUntil?'dance':null,emote_until:danceUntil}};motionLink.send(payload)}
 function localName(){try{return p.name||'나'}catch{return '나'}}
-async function presenceHeartbeat(){if(!active)return;try{const rows=await rpc('sinner_yut_presence',{p_action:'heartbeat',p_x:Math.round(pos.x),p_y:Math.round(pos.y),p_direction:pos.dir,p_appearance:{...appearance(),sitting:!!sittingAt,seat:sittingAt},p_emote:Date.now()<danceUntil?'dance':null});if(!active)return;for(const u of rows||[])if(u.id!==memberId())acceptPeer({...u,x:Number(u.x),y:Number(u.y),dir:u.direction,walking:false},false);const alive=new Set((rows||[]).map(x=>x.id));for(const [id,v] of peers)if(!alive.has(id)&&performance.now()-v.seen>22000)peers.delete(id);}catch(e){console.warn('yut presence',e.message)}}
+async function presenceHeartbeat(){if(!active)return;try{const rows=await rpc('sinner_yut_presence',{p_action:'heartbeat',p_x:Math.round(pos.x),p_y:Math.round(pos.y),p_direction:pos.dir,p_appearance:{...appearance(),sitting:!!sittingAt,seat:sittingAt,heldItem:heldItem?.icon||null},p_emote:Date.now()<danceUntil?'dance':null});if(!active)return;for(const u of rows||[])if(u.id!==memberId())acceptPeer({...u,x:Number(u.x),y:Number(u.y),dir:u.direction,walking:false},false);const alive=new Set((rows||[]).map(x=>x.id));for(const [id,v] of peers)if(!alive.has(id)&&performance.now()-v.seen>22000)peers.delete(id);}catch(e){console.warn('yut presence',e.message)}}
 function moveStep(dt){let dx=(keys.has('right')?1:0)-(keys.has('left')?1:0),dy=(keys.has('down')?1:0)-(keys.has('up')?1:0);if(sittingAt&&(dx||dy)){sittingAt=null;}if(sittingAt)return;if(target){dx=target.x-pos.x;dy=target.y-pos.y;if(Math.hypot(dx,dy)<8){target=null;dx=dy=0}}if(dx||dy){const d=Math.hypot(dx,dy);pos.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?0:2);const speed=Math.min(d,dt*.19);pos.x=Math.max(70,Math.min(W-70,pos.x+dx/d*speed));pos.y=Math.max(120,Math.min(H-55,pos.y+dy/d*speed));sendLive();}}
 function frame(t){if(!active)return;frameTimer=requestAnimationFrame(frame);const dt=Math.min(40,t-lastFrame||16);lastFrame=t;moveStep(dt);for(const [id,v] of peers){const k=1-Math.exp(-dt/95);v.x+=(v.tx-v.x)*k;v.y+=(v.ty-v.y)*k;if(performance.now()-v.seen>22000)peers.delete(id);}if(screen==='map')drawMap();}
 function drawWorld(){
@@ -119,64 +123,28 @@ function drawWorld(){
   for(let i=0;i<4;i++){R(sx+20+i*(sw-50)/4,sy+103,30,42,'#f4e5c8');R(sx+24+i*(sw-50)/4,sy+107,22,34,'#8f5749');}
   R(sx+10,sy+220,sw-20,10,'#54333a');T(heading,sx+sw/2,sy+18,'#fff0d2',17);T('전통 장터 · 손님 환영',sx+sw/2,sy+207,'#fff1d6',11);
   x.restore()};
- // Courtyard stone paving
- R(0,0,W,H,'#92775e');
- for(let yy=0;yy<H;yy+=48){for(let xx=(Math.floor(yy/48)%2)*42;xx<W;xx+=84){R(xx+2,yy+2,78,42,((xx/84+yy/48)|0)%2?'#aa8a6b':'#9b7d61');R(xx+5,yy+5,72,2,'#c5a17a');}}
- R(18,18,W-36,H-36,'#4c3541');R(27,27,W-54,H-54,'#d1a66e');R(35,35,W-70,H-70,'#8f7257');
- // Traditional main hall and tiled roof
- R(250,215,700,575,'#4b3038');R(265,225,670,550,'#d4ae79');R(278,238,644,522,'#72503f');
- roof(220,95,760,165);
- // raised eaves and hanji wall
- R(300,250,600,270,'#e1c59b');R(315,263,570,240,'#f0dcb8');
- for(let i=0;i<7;i++){let xx=322+i*82;R(xx,250,13,525,'#583a36');R(xx+4,254,5,515,'#b47d53');}
- R(300,500,600,18,'#5a3838');R(300,510,600,13,'#c38c5e');
- // lattice doors / paper panels
- for(let i=0;i<5;i++){let xx=360+i*98;R(xx,295,78,185,'#6b4239');R(xx+5,300,68,175,'#e9d8b9');R(xx+12,307,54,160,'#f7ead0');for(let gx=1;gx<4;gx++){R(xx+12+gx*13,307,3,160,'#8a614b')}for(let gy=1;gy<8;gy++)R(xx+12,307+gy*19,54,3,'#8a614b');R(xx+34,390,10,14,'#b57b4c');}
- // pillars and stone plinths
- for(const xx of [295,455,745,905]){R(xx-19,480,38,24,'#4b3337');R(xx-12,270,24,260,'#80543c');R(xx-7,273,8,250,'#b27d50');R(xx-22,520,44,13,'#d6b27c');}
- // roof ridge ornaments and signboard
- R(480,140,240,45,'#4a303b');R(490,147,220,30,'#815044');T('장터마당 · 윷놀이 사랑채',600,169,'#f8e5c4',18);
- // side market stalls
- stall(45,190,245,'전통 엿 · 약과','#a64c59');stall(910,190,245,'식혜 · 전통 음료','#52745d');
- // hanging lanterns and bunting
- for(const xx of [95,220,355,480,600,720,845,980,1105])lantern(xx,205,.82);
- for(let i=0;i<8;i++){let xx=160+i*126;R(xx,70,3,65,'#48313a');R(xx-8,124,19,25,'#a33f4c');R(xx-5,127,13,18,'#f4cb7b');R(xx-3,145,9,5,'#d69a5e');}
- // stone walkway and waiting benches
- R(500,780,200,105,'#b99a72');for(let yy=790;yy<875;yy+=22)R(505,yy,190,3,'#8d7058');
- for(const [xx,yy] of [[390,830],[810,830],[470,745],[730,745]]){R(xx-48,yy+10,96,18,'#50343a');R(xx-44,yy-5,88,18,'#b67e55');R(xx-39,yy-2,78,10,'#d5aa78');R(xx-37,yy+25,9,15,'#563a36');R(xx+28,yy+25,9,15,'#563a36');}
- // Main yut board platform
- R(360,365,480,390,'#49303b');R(370,375,460,370,'#d4ad74');R(382,387,436,346,'#315b4d');
- drawBoardGraphic(x,395,395,410,330,null,false);
- T('중앙 윷놀이판',600,742,'#fff0d5',18);
- // four real seat/table areas around the central board
- const seatArt=(s)=>{const {x:cx,y:cy}=s; if(s.id==='grand'){
-   R(cx-105,cy-65,210,125,'#53363b');R(cx-98,cy-58,196,111,'#c69a68');R(cx-88,cy-48,176,91,'#315849');
-   for(let i=0;i<8;i++){let a=Math.PI*2*i/8;cushion(cx+Math.cos(a)*126,cy+Math.sin(a)*78,i%2?'#527b74':'#b04f5a');}
-   T('10~16인 단체전',cx,cy+5,'#fff0d8',14);
-  }else{
-   lowTable(cx,cy,.9);const n=s.capacity;for(let i=0;i<n;i++){let a=-Math.PI/2+i*Math.PI*2/n;cushion(cx+Math.cos(a)*62,cy+Math.sin(a)*48,i%2?'#557b72':'#b04f5a');}
-   T(s.capacity+'인석',cx,cy+4,'#fff0d8',12);
-  }
-  T(s.name,cx,cy+94,'#fff0d8',14);
- };
- seatSpots.forEach(seatArt);
- // counters and signs
- R(70,455,220,48,'#57373d');R(76,461,208,36,'#e8c994');T('엿 · 약과 상점',180,486,'#56383c',15);
- R(910,455,220,48,'#57373d');R(916,461,208,36,'#e8c994');T('식혜 · 음료 상점',1020,486,'#56383c',15);
- // stone entrance and direction signs
- R(520,858,160,24,'#54343b');R(530,862,140,13,'#d2aa76');T('SINNER 전통 장터',600,884,'#fff1d6',15);
+ R(0,0,W,H,'#8aab75');
+ for(let yy=0;yy<H;yy+=36)for(let xx=0;xx<W;xx+=36){if((xx*13+yy*7)%11<4)R(xx,yy,4,7,'#74965f');}
+ R(390,390,1020,820,'#d7bc8c');R(0,400,W,140,'#d7bc8c');R(0,890,W,110,'#d7bc8c');R(820,0,160,H,'#d7bc8c');
+ for(const [hx,hy] of [[490,65],[1030,65]]){R(hx,hy+95,280,180,'#80543c');R(hx+15,hy+105,250,150,'#ead7ad');for(let i=0;i<4;i++){R(hx+30+i*60,hy+120,48,105,'#a17b55');R(hx+34+i*60,hy+124,40,97,'#f5e7ca');}roof(hx-25,hy,330,145);}
+ for(const [sx,sy,title,col] of [[175,155,'엿 · 약과','#a64c59'],[1375,155,'식혜','#52745d'],[175,650,'부채 · 초롱','#8561a0'],[1375,650,'호떡 · 떡꼬치','#ad7843']]){stall(sx,sy,250,title,col);lantern(sx+20,sy+65);lantern(sx+230,sy+65);}
+ R(730,690,340,300,'#694a3b');drawBoardGraphic(x,740,700,320,280,null,false);
+ for(const s of seatSpots){lowTable(s.x,s.y,1.2);const n=s.capacity;for(let i=0;i<n;i++){const a=i*2*Math.PI/n;cushion(s.x+Math.cos(a)*(n>4?110:70),s.y+Math.sin(a)*(n>4?100:58),i%2?'#527b74':'#b04f5a');}T(s.name,s.x,s.y+125,'#54382c',22);}
+ for(const xx of [430,780,1020,1370])for(const yy of [420,1160])lantern(xx,yy);
+ T('SINNER 전통 장터',900,1260,'#54382c',28);
  return c;
 }
+let pawnHits=[];
 function drawBoardGraphic(ctx,x,y,w,h,game=null,showPieces=true){
- const sx=w/700,sy=h/600;ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);
+ if(ctx.canvas.id==='yutGameCanvas')pawnHits=[];const sx=w/700,sy=h/600;ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);
  ctx.fillStyle='#5a3b35';ctx.fillRect(0,0,700,600);ctx.fillStyle='#d7b27b';ctx.fillRect(10,10,680,580);ctx.fillStyle='#315849';ctx.fillRect(24,24,652,552);
  const path=(arr)=>{ctx.beginPath();arr.forEach((id,i)=>{const [px,py]=nodeXY[id];if(i===0)ctx.moveTo(px+50,py+25);else ctx.lineTo(px+50,py+25)});ctx.stroke()};
  ctx.lineWidth=13;ctx.lineCap='round';ctx.strokeStyle='#e8d4a7';path(outerPath);ctx.lineWidth=9;ctx.strokeStyle='#a56e58';path(outerPath);
  ctx.lineWidth=10;ctx.strokeStyle='#e6d0a1';path([5,20,21,22,23,24,15]);path([10,25,26,22,27,28,0]);
- ctx.fillStyle='#e8d4a7';for(const [id,[px,py]] of Object.entries(nodeXY)){ctx.beginPath();ctx.arc(px+50,py+25,id==='26'?18:14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7e5648';ctx.beginPath();ctx.arc(px+50,py+25,id==='26'?12:9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8d4a7';}
+ ctx.fillStyle='#e8d4a7';for(const [id,[px,py]] of Object.entries(nodeXY)){ctx.beginPath();ctx.arc(px+50,py+25,id==='22'?18:14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7e5648';ctx.beginPath();ctx.arc(px+50,py+25,id==='22'?12:9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e8d4a7';}
  ctx.fillStyle='#f5e4c6';ctx.font='bold 18px system-ui';ctx.textAlign='center';ctx.fillText('START',92,585);ctx.fillText('FINISH',610,585);
- if(showPieces&&game?.teams){const occupied=new Map();for(const team of game.teams){for(const piece of team.pieces||[]){if(piece.done)continue;const trail=piece.trail||[];const node=trail.length?Number(trail[trail.length-1]):-1;const key=String(node);if(!occupied.has(key))occupied.set(key,[]);occupied.get(key).push({team,piece,node});}}
-  for(const [key,list] of occupied){const node=Number(key);let bx,by;if(node<0){bx=110+list[0].team.id.slice(-1)*0+((list[0].team.id==='team-1')?0:430);by=520+Math.floor(list[0].piece.id/2)*34+(list[0].piece.id%2)*10;}else{const [px,py]=nodeXY[node];bx=px+50;by=py+25;}list.forEach((o,i)=>{const ox=(i%3)*17-(Math.min(2,list.length-1)*8),oy=Math.floor(i/3)*18;drawPawn(ctx,bx+ox,by+oy,o.team.color,o.piece.id,1.05);});}
+ if(showPieces&&game?.teams){const occupied=new Map();for(const team of game.teams){for(const piece of team.pieces||[]){if(piece.done)continue;const trail=piece.trail||[];const node=trail.length?Number(trail[trail.length-1]):-1;const key=node<0?'home:'+team.id:String(node);if(!occupied.has(key))occupied.set(key,[]);occupied.get(key).push({team,piece,node});}}
+  for(const [key,list] of occupied){const node=list[0].node;let bx,by;if(node<0){const ti=game.teams.indexOf(list[0].team);bx=70+ti*155;by=555;}else{const [px,py]=nodeXY[node];bx=px+50;by=py+25;}list.forEach((o,i)=>{const ox=(i%3)*17-(Math.min(2,list.length-1)*8),oy=Math.floor(i/3)*18;drawPawn(ctx,bx+ox,by+oy,o.team.color,o.piece.id,1.05);if(ctx.canvas.id==='yutGameCanvas')pawnHits.push({x:(bx+ox)*sx,y:(by+oy-12)*sy,team:o.team.id,id:o.piece.id});});}
   for(const team of game.teams){const done=(team.pieces||[]).filter(p=>p.done).length;if(done){ctx.fillStyle=team.color;ctx.fillRect(team.id==='team-1'?30:580,42,done*18,9);}}
  }
  ctx.restore();
@@ -190,35 +158,35 @@ function drawMap(){
  const cw=canvas.clientWidth,ch=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
  if(canvas.width!==Math.round(cw*dpr)||canvas.height!==Math.round(ch*dpr)){canvas.width=Math.round(cw*dpr);canvas.height=Math.round(ch*dpr)}
  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;ctx.fillStyle='#35263b';ctx.fillRect(0,0,cw,ch);
- const scale=Math.min(cw/W,ch/H),drawW=W*scale,drawH=H*scale,offsetX=(cw-drawW)/2,offsetY=(ch-drawH)/2;
+ const scale=Math.max(Math.min(cw/W,ch/H),Math.min(cw/760,ch/650)),drawW=W*scale,drawH=H*scale,offsetX=Math.min(0,Math.max(cw-drawW,cw/2-pos.x*scale)),offsetY=Math.min(0,Math.max(ch-drawH,ch/2-pos.y*scale));
  camera={x:0,y:0,scale,offsetX,offsetY};ctx.drawImage(worldCanvas,offsetX,offsetY,drawW,drawH);
  ctx.save();ctx.translate(offsetX,offsetY);ctx.scale(scale,scale);
- const actors=[];for(const n of npcs){actors.push({y:n.y,draw:()=>{drawAvatar(ctx,n.x,n.y,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:0},false,false,.9);nameTag(ctx,n.x,n.y,n.name)}})}
- for(const n of guests){const phase=Date.now()/1400+n.phase;const xx=n.x+Math.sin(phase)*24,yy=n.y+Math.cos(phase*.8)*12;actors.push({y:yy,draw:()=>{drawAvatar(ctx,xx,yy,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:Math.cos(phase)>0?1:3},Math.abs(Math.cos(phase))>.2,false,.88);nameTag(ctx,xx,yy,n.name)}})}
- for(const v of peers.values()){actors.push({y:v.y,draw:()=>{const dance=emoteActive(v);drawAvatar(ctx,v.x,v.y,{...v.appearance,dir:v.direction??v.dir??0},Math.hypot(v.tx-v.x,v.ty-v.y)>2,dance,v.appearance?.sitting ? 0.78 : 0.92);nameTag(ctx,v.x,v.y,v.nickname||'회원');}})}
- actors.push({y:pos.y,draw:()=>{drawAvatar(ctx,pos.x,pos.y,{...appearance(),dir:pos.dir},keys.size>0,Date.now()<danceUntil,sittingAt ? 0.78 : 1);nameTag(ctx,pos.x,pos.y,localName()+(sittingAt?' · 착석':''))}});
+ const actors=[];for(const n of npcs){actors.push({y:n.y,draw:()=>{drawAvatar(ctx,n.x,n.y,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:0},false,false,.65);nameTag(ctx,n.x,n.y,n.name)}})}
+ for(const n of guests){const phase=Date.now()/1400+n.phase;const xx=n.x+Math.sin(phase)*24,yy=n.y+Math.cos(phase*.8)*12;actors.push({y:yy,draw:()=>{drawAvatar(ctx,xx,yy,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:Math.cos(phase)>0?1:3},Math.abs(Math.cos(phase))>.2,false,.65);nameTag(ctx,xx,yy,n.name)}})}
+ for(const v of peers.values()){actors.push({y:v.y,draw:()=>{const dance=emoteActive(v);drawAvatar(ctx,v.x,v.y,{...v.appearance,dir:v.direction??v.dir??0},Math.hypot(v.tx-v.x,v.ty-v.y)>2,dance,v.appearance?.sitting ? 0.55 : 0.68);if(v.appearance?.heldItem){ctx.font='16px sans-serif';ctx.fillText(v.appearance.heldItem,v.x+10,v.y-14);}nameTag(ctx,v.x,v.y,v.nickname||'회원');}})}
+ actors.push({y:pos.y,draw:()=>{drawAvatar(ctx,pos.x,pos.y,{...appearance(),dir:pos.dir},keys.size>0,Date.now()<danceUntil,sittingAt ? 0.55 : .72);if(heldItem){ctx.font='16px sans-serif';ctx.fillText(heldItem.icon,pos.x+10,pos.y-14);}nameTag(ctx,pos.x,pos.y,localName()+(sittingAt?' · 착석':''))}});
  actors.sort((a,b)=>a.y-b.y).forEach(a=>a.draw());ctx.restore();renderBubbles(canvas,cw,ch,scale);
 }
-function nameTag(ctx,x,y,name){ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';const w=Math.min(150,ctx.measureText(name).width+12);ctx.fillStyle='#34263be8';ctx.beginPath();ctx.roundRect(x-w/2,y+3,w,18,5);ctx.fill();ctx.strokeStyle='#caa5bd';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#fff4e6';ctx.fillText(name,x,y+16,w-6);ctx.restore();}
+function nameTag(ctx,x,y,name){ctx.save();ctx.font='bold 10px system-ui';ctx.textAlign='center';const w=Math.min(150,ctx.measureText(name).width+12);ctx.fillStyle='#34263be8';ctx.beginPath();ctx.roundRect(x-w/2,y+3,w,18,5);ctx.fill();ctx.strokeStyle='#caa5bd';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#fff4e6';ctx.fillText(name,x,y+16,w-6);ctx.restore();}
 function renderBubbles(canvas,cw,ch,scale){const layer=$('yutBubbleLayer');if(!layer)return;const rect=canvas.getBoundingClientRect(),lr=layer.getBoundingClientRect();const visible=new Set(),now=Date.now();const actors=[...peers.entries()].map(([id,v])=>({id,x:v.x,y:v.y}));actors.push({id:memberId(),x:pos.x,y:pos.y});for(const a of actors){const b=bubbles.get(String(a.id));if(!b||b.until<=now){bubbles.delete(String(a.id));continue}const x=camera.offsetX+a.x*scale,y=camera.offsetY+a.y*scale;if(x<0||x>cw||y<0||y>ch)continue;let node=layer.querySelector(`[data-yut-bubble="${CSS.escape(String(a.id))}"]`);if(!node){node=E('div');node.className='yut-world-bubble';node.dataset.yutBubble=String(a.id);layer.append(node)}node.textContent=b.text;const half=node.offsetWidth/2,cx=Math.max(half+4,Math.min(cw-half-4,x));node.style.left=cx+'px';node.style.top=Math.max(node.offsetHeight+10,y-36)+'px';node.style.setProperty('--tail',Math.max(9,Math.min(node.offsetWidth-9,x-cx+half))+'px');visible.add(String(a.id));}for(const node of [...layer.children])if(!visible.has(node.dataset.yutBubble))node.remove();}
 function resizeMap(){const c=$('yutMapCanvas');if(c){c.width=0;c.height=0;}}
 function mapClick(e){
  if(screen!=='map')return;const c=$('yutMapCanvas'),r=c.getBoundingClientRect();
  const x=(e.clientX-r.left-camera.offsetX)/camera.scale,y=(e.clientY-r.top-camera.offsetY)/camera.scale;
  if(x<0||x>W||y<0||y>H)return;
- const seat=[...seatSpots].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find(a=>Math.hypot(a.x-x,a.y-y)<105);
+ const seat=[...seatSpots].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find(a=>Math.hypot(a.x-x,a.y-y)<65);
  if(seat){openSeatLobby(seat);return;}
- const n=[...npcs].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find(a=>Math.hypot(a.x-x,a.y-y)<78);
- if(n){if(n.kind==='snack')openSnacks();else if(n.kind==='board')openSeatLobby(seatSpots[3]);else if(n.kind==='npc_yut')openSeatLobby(seatSpots[0]);else toast(n.name,'장터마당에 오신 것을 환영합니다.');return;}
- if((x<300&&y>185&&y<510)||(x>900&&y>185&&y<510)){openSnacks();return;}
- if(x>350&&x<850&&y>365&&y<755){openSeatLobby(seatSpots[2]);return;}
+ const n=[...npcs].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).find(a=>Math.hypot(a.x-x,a.y-y)<48);
+ if(n){if(n.kind==='snack')merchantTalk(n.id);else if(n.kind==='board')openSeatLobby(seatSpots[3]);else if(n.kind==='npc_yut')openSeatLobby(seatSpots[0]);else toast(n.name,'장터마당에 오신 것을 환영합니다.');return;}
+ if((x<430||x>1370)&&((y>150&&y<400)||(y>650&&y<900))){merchantTalk(y<400?(x<430?'yeot':'sikhye'):(x<430?'goods':'food'));return;}
+ 
  sittingAt=null;target={x:Math.max(60,Math.min(W-60,x)),y:Math.max(110,Math.min(H-60,y))};
 }
 function interactNearest(){
  const all=[...npcs.map(n=>({...n,d:Math.hypot(n.x-pos.x,n.y-pos.y),type:'npc'})),...seatSpots.map(s=>({...s,d:Math.hypot(s.x-pos.x,s.y-pos.y),type:'seat'}))].sort((a,b)=>a.d-b.d);
  const n=all[0];if(!n||n.d>115){toast('장터마당','가까운 좌석이나 상점 앞으로 이동해 주세요.');return;}
  if(n.type==='seat'){openSeatLobby(n);return;}
- if(n.kind==='snack')openSnacks();else if(n.kind==='board')openSeatLobby(seatSpots[3]);else if(n.kind==='npc_yut')openSeatLobby(seatSpots[0]);else toast(n.name,'어서 오세요!');
+ if(n.kind==='snack')merchantTalk(n.id);else if(n.kind==='board')openSeatLobby(seatSpots[3]);else if(n.kind==='npc_yut')openSeatLobby(seatSpots[0]);else toast(n.name,'어서 오세요!');
 }
 function closeSeatLobby(){seatLobbySpot=null;$('yutSeatOverlay')?.remove();}
 function sitAtSeat(spot){
@@ -287,9 +255,9 @@ function renderGame(){const root=$('yutGameMain');if(!root||!currentRoom)return;
  }else{
    const layout=E('div');layout.className='yut-game-layout yut-game-inner';
    const boardWrap=E('div');boardWrap.className='yut-game-board-wrap';const canvas=E('canvas');canvas.id='yutGameCanvas';canvas.width=720;canvas.height=640;drawBoardGraphic(canvas.getContext('2d'),0,0,720,640,game,true);boardWrap.append(canvas);
-   const gameInfo=E('div');gameInfo.className='yut-game-info';const turnPlayer=npcTurn?players.find(p0=>p0.is_npc)||players[1]:players.find(p0=>p0.id===r.current_player);const isTurn=isPlayer&&(isNpc?Number(game.turn_index)===0:r.current_player===me);const myTeam=myPlayer?.team_id;const team=game.teams?.find(t=>t.id===myTeam);const roll=game.roll;const displayRoll=roll||game.last_roll;
+   const gameInfo=E('div');gameInfo.className='yut-game-info';const turnPlayer=npcTurn?players.find(p0=>p0.is_npc)||players[1]:players.find(p0=>p0.id===r.current_player);const isTurn=isPlayer&&(isNpc?Number(game.turn_index)===0:r.current_player===me);const myTeam=myPlayer?.team_id;const team=game.teams?.find(t=>t.id===myTeam);const roll=game.roll;canvas.addEventListener('click',e=>{if(!isTurn||!roll||Date.now()<rollingUntil)return;const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*720/rect.width,y=(e.clientY-rect.top)*640/rect.height;const hit=pawnHits.filter(h=>h.team===myTeam).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(!hit||Math.hypot(hit.x-x,hit.y-y)>30)return;const piece=team.pieces.find(p=>p.id===hit.id);if(roll.backdo&&!piece.trail?.length)return;selectedPiece=hit.id;if(!roll.backdo&&needsBranch(piece,Number(roll.steps)))renderGame();else movePiece('outer').catch(e=>toast('이동 오류',e.message));});const displayRoll=roll||game.last_roll;
    const banner=E('div');banner.className='yut-turn-banner';banner.append(E('strong',r.phase==='finished'?'경기 종료':`현재 차례 · ${turnPlayer?.nickname||'참가자'}`),E('span',r.phase==='finished'?`승리 팀: ${game.teams?.find(t=>t.id===r.winner_team)?.name||'-'}`:npcTurn?'윷놀이 사범이 윷을 던지고 있습니다.':isTurn?'내 차례입니다.':spectator?'관전 중입니다.':'다른 참가자의 차례입니다.'));if(r.phase==='playing'&&!isNpc){const timer=E('small','차례 제한 45초');timer.id='yutTurnTimer';banner.append(timer);}gameInfo.append(banner);updateTurnTimer();
-   const rollStage=E('div');rollStage.className='yut-roll-stage';if(displayRoll){rollStage.classList.toggle('rolling',Date.now()<rollingUntil);for(let i=0;i<4;i++){const stick=E('i');stick.className='yut-stick';const s=displayRoll.sticks?.[i];stick.style.setProperty('--tilt',s?.flat?'90deg':'0deg');stick.style.setProperty('--mark-opacity',s?.marked?'1':'0');rollStage.append(stick);}rollStage.append(E('b',displayRoll.name+' · '+(displayRoll.steps===-1?'뒤로 1칸':displayRoll.steps+'칸')));}else{rollStage.append(E('span','윷가락을 던져 주세요.'));}
+   const rollStage=E('div');rollStage.className='yut-roll-stage';if(displayRoll){rollStage.classList.toggle('rolling',Date.now()<rollingUntil);for(let i=0;i<4;i++){const stick=E('i');stick.className='yut-stick';const s=displayRoll.sticks?.[i];stick.classList.toggle('flat',!!s?.flat);stick.style.setProperty('--tilt',`${[-24,12,-8,25][i]}deg`);stick.style.setProperty('--mark-opacity',s?.marked?'1':'0');rollStage.append(stick);}rollStage.append(E('b',displayRoll.name+' · '+(displayRoll.steps===-1?'뒤로 1칸':displayRoll.steps+'칸')));}else{rollStage.append(E('span','윷가락을 던져 주세요.'));}
    gameInfo.append(rollStage);
    if(r.phase==='finished'){
      const winner=game.teams?.find(t=>t.id===r.winner_team);const result=E('div');result.className='yut-game-log';result.append(E('b',`🏆 ${winner?.name||'승리 팀'} 승리`),E('p',isNpc?(r.winner_team==='team-1'?'승리 보상 20P가 지급됐습니다.':'NPC 승리 · 참가비 10P는 반환되지 않습니다.'):`승리 팀원 모두 ${r.reward_points}P를 받았습니다.`));gameInfo.append(result);
@@ -329,14 +297,17 @@ function needsBranch(piece,steps){let trail=[...(piece?.trail||[])];if(!trail.le
 async function throwYut(){if(!currentRoom)return;const b=$('yutGameMain')?.querySelector('.yut-game-info button');if(b)b.disabled=true;try{const d=await rpc('sinner_yut_action',{p_action:'throw',p_room:currentRoom.id,p_arg:{}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);rollingUntil=Date.now()+720;renderGame();await pause(760);$('yutGameMain')?.querySelector('.yut-roll-stage')?.classList.remove('rolling');await refreshRoom(true);}catch(e){if(b?.isConnected)b.disabled=false;throw e;}}
 async function movePiece(branch){if(selectedPiece===null||!currentRoom)return;const id=selectedPiece;selectedPiece=null;try{const d=await rpc('sinner_yut_action',{p_action:'move',p_room:currentRoom.id,p_arg:{piece_id:id,branch}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);renderGame();if(currentRoom.phase==='finished'){API()?.refreshPoints?.();loadSnacks(true);toast('윷놀이 종료',currentRoom.is_npc?(currentRoom.winner_team==='team-1'?'NPC 대전 승리 · 20P 지급':'NPC가 이겼습니다.'):'승리 팀원에게 포인트를 지급했습니다.');}else if(currentRoom.game?.last_event)toast('말 이동',currentRoom.game.last_event);if(currentRoom.is_npc&&currentRoom.phase==='playing'&&Number(currentRoom.game?.turn_index)===1)runNpcTurn();}catch(e){selectedPiece=id;renderGame();throw e;}}
 async function skipTurn(){const d=await rpc('sinner_yut_action',{p_action:'skip',p_room:currentRoom.id,p_arg:{}});currentRoom=d.room;lastRoomStamp=JSON.stringify(currentRoom);renderGame();if(currentRoom.is_npc&&Number(currentRoom.game?.turn_index)===1)runNpcTurn();}
+let heldItem=null;
+const merchantData={goods:{name:'잡화상 청년',greet:'어서 오시오! 부채와 초롱을 구경해 보시겠소?',talk:'저녁 장터에는 초롱이 제격이지요.',ids:['fan','lantern']},food:{name:'간식집 아가씨',greet:'따끈한 호떡이 나왔어요!',talk:'윷놀이 전에 간식 하나 어떠세요?',ids:['hotteok','tteok']},yeot:{name:'엿장수 김 영감',greet:'어이쿠, 손님 오셨구먼! 오늘 만든 엿이 아주 달다네.',talk:'윷놀이 한 판 하고 달콤한 엿도 먹어 보게.',ids:['yeot','yakgwa']},sikhye:{name:'식혜집 아주머니',greet:'어서 와요. 시원한 식혜 한 잔 어떠세요?',talk:'장터 구경은 재미있었나요? 천천히 쉬었다 가요.',ids:['sikhye']}};
+function merchantTalk(id){const m=merchantData[id]||merchantData.yeot;keys.clear();target=null;$('yutMerchant')?.remove();const overlay=E('div');overlay.id='yutMerchant';overlay.className='yut-merchant-overlay';const panel=E('div');panel.className='yut-merchant-panel';const portrait=E('canvas');portrait.width=160;portrait.height=180;const ctx=portrait.getContext('2d');const n=npcs.find(n=>n.id===id)||npcs[0];drawAvatar(ctx,80,140,{hair:n.hair,skin:n.skin,top:2,bottom:1,dir:0},false,false,3);const line=E('p');line.setAttribute('aria-live','polite');const choices=E('div');choices.className='yut-merchant-choices';let timer;function say(t){clearInterval(timer);line.textContent='';let i=0;timer=setInterval(()=>{if(!overlay.isConnected||i>=t.length){clearInterval(timer);return;}line.textContent=t.slice(0,++i);},24);}function menu(){choices.replaceChildren(B('상품 구경하기',shop),B('이야기 나누기',()=>say(m.talk)),B('다음에 올게요',()=>{clearInterval(timer);overlay.remove();}));}async function shop(){choices.replaceChildren(E('p','상품 불러오는 중…'));await loadSnacks(true);if(!overlay.isConnected)return;choices.replaceChildren();for(const item of snacks.filter(i=>m.ids.includes(i.id))){const b=B(`${item.icon} ${item.name} · ${item.price}P`,async()=>{b.disabled=true;try{await buySnack(item);say('고맙습니다! 소지품에 넣어 드렸어요.');}finally{b.disabled=false;}});b.disabled=!snackServiceReady;choices.append(b);}if(!snackServiceReady)choices.append(E('p','구매 서버 연결 실패. SQL 적용 상태를 확인하세요.'));choices.append(B('돌아가기',menu),B('소지품 열기',()=>{overlay.remove();openSnacks();}));}panel.append(portrait,E('h2',m.name),line,choices);overlay.append(panel);$('yutOverlayHost').append(overlay);menu();say(m.greet);}
 function openSnacks(){renderSnacks();const status=$('yutSnackStatus');if(status){status.textContent='간식 가게 정보를 불러오는 중…';status.classList.remove('error');}setScreen('snacks');}
-async function loadSnacks(silent=false){if(!active)return;try{const d=await rpc('sinner_yut_snack',{p_action:'state',p_snack:null});points=Number(d.points)||0;snackCounts=d.snacks||{};snackServiceReady=true;updateBalance();if(screen==='snacks'){const status=$('yutSnackStatus');if(status){status.textContent='장터 간식을 골라 구매하거나 보유한 간식을 먹어 보세요.';status.classList.remove('error');}renderSnacks();}}catch(e){snackServiceReady=false;const msg=e.message||String(e);const bal=$('yutBalance');if(bal)bal.textContent='포인트 연결 확인 필요';const status=$('yutSnackStatus');if(status){status.textContent='간식 구매 서버에 연결되지 않았습니다. Supabase에서 club_yut21.sql을 실행하고 스키마 캐시를 새로고침해 주세요. 오류: '+msg;status.classList.add('error');}if(screen==='snacks')renderSnacks();if(!silent)toast('간식 서버 연결 실패',msg);}}
+async function loadSnacks(silent=false){if(!active)return;try{const d=await rpc('sinner_yut_snack',{p_action:'state',p_snack:null});points=Number(d.points)||0;snackCounts=d.snacks||{};snackServiceReady=true;updateBalance();if(screen==='snacks'){const status=$('yutSnackStatus');if(status){status.textContent='장터 간식을 골라 구매하거나 보유한 간식을 먹어 보세요.';status.classList.remove('error');}renderSnacks();}}catch(e){snackServiceReady=false;const msg=e.message||String(e);const bal=$('yutBalance');if(bal)bal.textContent='포인트 연결 확인 필요';const status=$('yutSnackStatus');if(status){status.textContent='간식 구매 서버에 연결되지 않았습니다. Supabase에서 club_yut23.sql을 실행하고 스키마 캐시를 새로고침해 주세요. 오류: '+msg;status.classList.add('error');}if(screen==='snacks')renderSnacks();if(!silent)toast('간식 서버 연결 실패',msg);}}
 function updateBalance(){const n=$('yutBalance');if(n)n.textContent=`보유 포인트 ${points.toLocaleString('ko-KR')}P`;}
-function renderSnacks(){const grid=$('yutSnackGrid');if(!grid)return;grid.replaceChildren();for(const item of snacks){const card=E('div');card.className='yut-card yut-snack-card';const art=E('div',item.icon);art.className='yut-snack-art';card.append(art,E('h3',item.name),E('p',item.desc),E('b',`${item.price}P`),E('span',`보유 ${Number(snackCounts[item.id]||0)}개`));const row=E('div');row.className='yut-snack-buttons';const buy=B('구매',()=>buySnack(item),'yut-primary'),eat=B('먹기',()=>eatSnack(item),'yut-secondary');buy.disabled=!snackServiceReady;eat.disabled=!snackServiceReady||Number(snackCounts[item.id]||0)<=0;row.append(buy,eat);card.append(row);grid.append(card);}}
+function renderSnacks(){const grid=$('yutSnackGrid');if(!grid)return;grid.replaceChildren();for(const item of snacks){const card=E('div');card.className='yut-card yut-snack-card';const art=E('div',item.icon);art.className='yut-snack-art';card.append(art,E('h3',item.name),E('p',item.desc),E('b',`${item.price}P`),E('span',`보유 ${Number(snackCounts[item.id]||0)}개`));const row=E('div');row.className='yut-snack-buttons';const buy=B('구매',()=>buySnack(item),'yut-primary'),eat=B(['fan','lantern'].includes(item.id)?'사용':item.id==='sikhye'?'마시기':'먹기',()=>eatSnack(item),'yut-secondary');buy.disabled=!snackServiceReady;eat.disabled=!snackServiceReady||Number(snackCounts[item.id]||0)<=0;const hold=B('손에 들기',()=>{heldItem=item;sendLive(true);toast('소지품',item.name+'을 들었습니다.');});hold.disabled=Number(snackCounts[item.id]||0)<=0;row.append(buy,eat,hold,B('내려놓기',()=>{heldItem=null;sendLive(true);presenceHeartbeat();}));card.append(row);grid.append(card);}}
 async function buySnack(item){const d=await rpc('sinner_yut_snack',{p_action:'buy',p_snack:item.id});points=Number(d.points)||0;snackCounts=d.snacks||{};updateBalance();renderSnacks();toast('🛍️ 구매 완료',`${item.icon} ${item.name} · ${item.price}P 차감`);API()?.refreshPoints?.();}
-async function eatSnack(item){const d=await rpc('sinner_yut_snack',{p_action:'eat',p_snack:item.id});points=Number(d.points)||0;snackCounts=d.snacks||{};updateBalance();renderSnacks();danceUntil=Date.now()+5000;emote='dance';showBubble(memberId(),'맛있다! 💃');sendLive(true);presenceHeartbeat();toast('😋 맛있게 먹었습니다',`${item.name} · 기분이 좋아져 춤추는 중!`);}
+async function eatSnack(item){if(['fan','lantern'].includes(item.id)){if(!snackCounts[item.id])return;heldItem=item;danceUntil=Date.now()+5000;sendLive(true);presenceHeartbeat();toast('아이템 사용',item.name);return;}const d=await rpc('sinner_yut_snack',{p_action:'eat',p_snack:item.id});points=Number(d.points)||0;snackCounts=d.snacks||{};updateBalance();renderSnacks();if(heldItem?.id===item.id)heldItem=null;danceUntil=Date.now()+5000;emote='dance';showBubble(memberId(),'맛있다! 💃');sendLive(true);presenceHeartbeat();toast('😋 맛있게 먹었습니다',`${item.name} · 기분이 좋아져 춤추는 중!`);}
 async function loadRank(){const root=$('yutRankList');if(!root)return;root.replaceChildren(E('p','순위표 불러오는 중…'));try{const d=await rpc('sinner_yut_action',{p_action:'rank',p_room:null,p_arg:{}});root.replaceChildren();const rows=d.ranking||[];if(!rows.length){root.append(E('div','아직 윷놀이 기록이 없습니다. 첫 승리를 기록해 보세요.'));return;}rows.forEach((r,i)=>{const line=E('div');line.className='yut-rank-row';line.append(E('b',String(i+1).padStart(2,'0')),E('span',r.nickname),E('strong',`${r.wins}승`),E('span',`${r.played}전`));root.append(line);});}catch(e){root.replaceChildren(E('p','순위표를 불러오지 못했습니다: '+e.message));}}
-function handleKeys(e){if(!active||screen!=='map'||miniMapOpen)return;if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};const k=map[e.key]||map[e.key.toLowerCase()];if(k){e.preventDefault();keys.add(k);target=null;}else if(e.key.toLowerCase()==='e'){e.preventDefault();interactNearest();}}
+function handleKeys(e){if(!active||screen!=='map'||miniMapOpen||$('yutMerchant'))return;if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};const k=map[e.key]||map[e.key.toLowerCase()];if(k){e.preventDefault();keys.add(k);target=null;}else if(e.key.toLowerCase()==='e'){e.preventDefault();interactNearest();}}
 function keyUp(e){const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};const k=map[e.key]||map[e.key.toLowerCase()];if(k)keys.delete(k);}
 function installButton(){const launch=()=>open().catch(e=>alert(e.message||String(e)));const lobby=$('lobbyTools');if(lobby&&!document.getElementById('yutLobbyEntry')){const b=document.createElement('button');b.id='yutLobbyEntry';b.textContent='🏮 윷놀이';b.addEventListener('click',launch);lobby.append(b);}const nav=document.querySelector('main nav')||document.querySelector('section nav');if(nav&&!document.getElementById('yutMainEntry')){const b=document.createElement('button');b.id='yutMainEntry';b.textContent='🏮 윷놀이';b.addEventListener('click',launch);nav.append(b);}}
 window.sinnerYut={open,close};
