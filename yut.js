@@ -7,14 +7,33 @@ const E=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.t
 const B=(text,fn,cls='')=>{const b=E('button',text);b.type='button';if(cls)b.className=cls;b.addEventListener('click',()=>Promise.resolve().then(fn).catch(e=>toast('안내',e.message||String(e))));return b};
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const snacks=[
- {id:'fan',name:'부채',price:15,desc:'손에 들고 부채질하기'},
- {id:'lantern',name:'초롱',price:20,desc:'장터를 밝히는 초롱'},
+ {id:'hotteok',name:'호떡',price:15,desc:'따끈하게 구워 속에 달콤한 꿀이 든 길거리 간식'},
+ {id:'sikhye',name:'식혜',price:10,desc:'밥알이 동동 뜨는 시원한 전통 음료'},
  {id:'yeot',name:'전통 엿',price:5,desc:'달콤하고 쫀득한 장터 간식'},
- {id:'sikhye',name:'식혜',price:10,desc:'시원하고 달콤한 전통 음료'},
  {id:'yakgwa',name:'약과',price:15,desc:'꿀향 가득한 전통 과자'},
- {id:'hotteok',name:'호떡',price:15,desc:'따끈하고 고소한 길거리 간식'},
+ {id:'lantern',name:'초롱',price:20,desc:'손에 들고 장터를 밝히는 전통 등불'},
+ {id:'fan',name:'부채',price:15,desc:'손에 들고 부채질할 수 있는 전통 부채'},
  {id:'tteok',name:'떡꼬치',price:20,desc:'쫀득한 떡에 달콤한 양념'}
 ];
+// market-art.js가 누락되거나 캐시에서 로드되지 않아도 상점/손 소품이 빈칸이 되지 않게 한다.
+if(!window.sinnerMarketIds)window.sinnerMarketIds=['fan','lantern','yeot','sikhye','yakgwa','hotteok','tteok'];
+if(!window.sinnerMarketNames)window.sinnerMarketNames=['부채','초롱','전통 엿','식혜','약과','호떡','떡꼬치'];
+if(typeof window.sinnerMarketArt!=='function')window.sinnerMarketArt=function(ctx,id,x,y,size=24){
+ ctx.save();ctx.translate(x,y);ctx.scale(size/24,size/24);ctx.imageSmoothingEnabled=false;
+ const r=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(a,b,w,h)};
+ const poly=(pts,c)=>{ctx.fillStyle=c;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.fill()};
+ const ink='#49313a';
+ if(id==='hotteok'){poly([[4,4],[18,3],[22,8],[22,16],[18,21],[6,21],[2,17],[2,8]],ink);poly([[6,6],[17,5],[20,9],[19,16],[16,19],[7,19],[4,16],[4,9]],'#d99a45');r(7,8,10,2,'#f5c56c');r(8,13,8,2,'#9b5c32');r(11,16,4,1,'#f4d18a');}
+ else if(id==='sikhye'){poly([[3,7],[21,7],[19,19],[16,22],[8,22],[5,19]],ink);poly([[5,9],[19,9],[17,18],[15,20],[9,20],[7,18]],'#d8e7df');r(5,7,14,2,'#f6e3b5');r(15,2,2,7,'#8a6042');r(16,1,5,2,'#8a6042');for(const [a,b] of [[8,8],[12,7],[15,9],[10,10]])r(a,b,2,1,'#fff8e4');}
+ else if(id==='yeot'){poly([[3,7],[7,3],[18,4],[22,9],[19,19],[7,21],[2,17]],ink);poly([[5,8],[8,5],[17,6],[20,10],[17,17],[7,19],[4,16]],'#d8ad62');r(7,8,10,2,'#fff0bf');r(6,13,12,2,'#a87542');r(9,17,7,1,'#fff0bf');}
+ else if(id==='yakgwa'){poly([[7,2],[10,4],[14,4],[17,2],[22,7],[20,10],[20,14],[22,17],[17,22],[14,20],[10,20],[7,22],[2,17],[4,14],[4,10],[2,7]],ink);poly([[7,5],[10,6],[14,6],[17,5],[19,7],[18,10],[18,14],[19,17],[17,19],[14,18],[10,18],[7,19],[5,17],[6,14],[6,10],[5,7]],'#b76c37');r(8,8,8,8,'#d9944a');r(10,10,4,4,'#70402c');}
+ else if(id==='lantern'){r(10,1,4,4,ink);r(5,5,14,2,ink);r(3,7,18,12,ink);r(5,7,14,12,'#c34b46');r(8,8,8,10,'#ffe6a0');r(6,12,12,1,'#d58b52');r(5,20,14,2,ink);r(11,22,2,2,'#b34c48');}
+ else if(id==='fan'){poly([[1,9],[4,4],[9,2],[15,2],[20,4],[23,9],[13,20],[11,20]],ink);poly([[3,9],[5,5],[10,4],[14,4],[19,5],[21,9],[12,18]],'#f5dfb0');r(11,7,2,12,'#b85e63');r(11,18,2,5,ink);}
+ else if(id==='tteok'){r(11,1,2,22,ink);r(12,2,1,20,'#c9955b');for(let i=0;i<3;i++){let yy=3+i*5;r(5,yy,14,5,ink);r(6,yy+1,12,3,'#b54e38');r(7,yy+1,8,1,'#ed9863');}}
+ else if(id==='bag'){poly([[6,2],[18,2],[16,7],[21,12],[22,19],[19,22],[5,22],[2,19],[3,12],[8,7]],ink);poly([[8,4],[16,4],[14,8],[19,13],[20,18],[18,20],[6,20],[4,18],[5,13],[10,8]],'#b97767');r(7,8,10,2,'#f3cf86');r(10,9,2,7,'#f3cf86');r(13,9,2,5,'#f3cf86');}
+ ctx.restore();
+};
+window.sinnerDrawMarketArt=window.sinnerMarketArt;
 const nodeXY={
  0:[100,550],1:[100,454],2:[100,358],3:[100,262],4:[100,166],5:[100,70],
  6:[196,70],7:[292,70],8:[388,70],9:[484,70],10:[580,70],
@@ -370,7 +389,7 @@ async function loadRank(){const root=$('yutRankList');if(!root)return;root.repla
 function handleKeys(e){if(!active||screen!=='map'||miniMapOpen||$('yutMerchant')||$('yutSeatOverlay')||bagOpen)return;if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};const k=map[e.key]||map[e.key.toLowerCase()];if(k){e.preventDefault();keys.add(k);target=null;}else if(e.key.toLowerCase()==='e'){e.preventDefault();interactNearest();}}
 function keyUp(e){const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};const k=map[e.key]||map[e.key.toLowerCase()];if(k)keys.delete(k);}
 function installButton(){const launch=()=>open().catch(e=>alert(e.message||String(e)));const lobby=document.getElementById('lobbyTools');if(lobby&&!document.getElementById('yutLobbyEntry')){const b=document.createElement('button');b.id='yutLobbyEntry';b.textContent='🏮 윷놀이';b.addEventListener('click',launch);lobby.append(b);}const nav=document.querySelector('main nav')||document.querySelector('section nav');if(nav&&!document.getElementById('yutMainEntry')){const b=document.createElement('button');b.id='yutMainEntry';b.textContent='🏮 윷놀이';b.addEventListener('click',launch);nav.append(b);}}
-function itemCanvas(id,size=48){const c=E('canvas');c.width=24;c.height=24;c.style.width=size+'px';c.style.height=size+'px';c.className='yut-item-sprite';window.sinnerMarketArt?.(c.getContext('2d'),id,0,0,24);return c;}
+function itemCanvas(id,size=48){const c=E('canvas');c.width=24;c.height=24;c.style.width=size+'px';c.style.height=size+'px';c.className='yut-item-sprite';(window.sinnerDrawMarketArt||window.sinnerMarketArt)?.(c.getContext('2d'),id,0,0,24);return c;}
 function syncMarketInventory(){window.sinnerMarketCounts={...snackCounts};try{for(const k of ['hand','hand2']){const id=window.sinnerMarketIds?.[p[k]-7];if(id&&!Number(snackCounts[id]))p[k]=0;}save();}catch{}renderBag();}
 function equipMarket(item){if(!Number(snackCounts[item.id]))return;try{p.hand=7+window.sinnerMarketIds.indexOf(item.id);save();}catch{}sendLive(true);presenceHeartbeat();renderBag();toast('소지품',item.name+'을 손에 들었습니다.');}
 function unequipMarket(item){try{for(const k of ['hand','hand2'])if(window.sinnerMarketIds[p[k]-7]===item.id)p[k]=0;save();}catch{}sendLive(true);presenceHeartbeat();renderBag();}
